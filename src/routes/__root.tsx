@@ -1,0 +1,101 @@
+import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+
+import { Toaster } from '@/components/ui/sonner'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { NotFoundPage } from '@/components/error-pages'
+import { DemoStoreProvider } from '@/lib/demo-store'
+import { GA_MEASUREMENT_ID, gaBootstrapScript } from '@/lib/analytics'
+
+import '../styles.css'
+
+const siteName = 'NYCU BADMINTON｜交大羽球場線上預約系統'
+const siteDescription =
+  '國立陽明交通大學羽球場線上預約系統：綜合球館與東區羽球場的抽籤登記、預約紀錄與中籤通知。'
+
+export const Route = createRootRoute({
+  head: () => ({
+    meta: [
+      {
+        charSet: 'utf-8',
+      },
+      {
+        name: 'viewport',
+        content: 'width=device-width, initial-scale=1',
+      },
+      {
+        title: siteName,
+      },
+      {
+        name: 'description',
+        content: siteDescription,
+      },
+      {
+        property: 'og:title',
+        content: siteName,
+      },
+      {
+        property: 'og:description',
+        content: siteDescription,
+      },
+      {
+        property: 'og:type',
+        content: 'website',
+      },
+      {
+        name: 'twitter:card',
+        content: 'summary_large_image',
+      },
+    ],
+    links: [
+      { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+      {
+        rel: 'preconnect',
+        href: 'https://fonts.gstatic.com',
+        crossOrigin: 'anonymous',
+      },
+      {
+        rel: 'stylesheet',
+        href: 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap',
+      },
+      {
+        rel: 'icon',
+        type: 'image/svg+xml',
+        href: '/favicon.svg',
+      },
+      {
+        rel: 'icon',
+        sizes: '32x32',
+        href: '/favicon.ico',
+      },
+    ],
+    // GA4 is only loaded when VITE_GA_MEASUREMENT_ID is configured.
+    scripts: GA_MEASUREMENT_ID
+      ? [
+          {
+            src: `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`,
+            async: true,
+          },
+          { children: gaBootstrapScript(GA_MEASUREMENT_ID) },
+        ]
+      : [],
+  }),
+  shellComponent: RootDocument,
+  notFoundComponent: NotFoundPage,
+})
+
+function RootDocument({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="zh-Hant-TW">
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        <TooltipProvider>
+          <DemoStoreProvider>{children}</DemoStoreProvider>
+        </TooltipProvider>
+        <Toaster position="top-center" richColors />
+        <Scripts />
+      </body>
+    </html>
+  )
+}
