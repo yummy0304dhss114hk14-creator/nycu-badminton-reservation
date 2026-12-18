@@ -38,44 +38,33 @@ export interface SlotState {
 export interface SlotContext {
   now: Clock
   selected: SlotRef[]
-  /** 必須傳入全站所有預約，不能只傳登入者的紀錄 */
+  /** 登入者建立或參與的預約 */
   registrations: Registration[]
+  /** 全站所有預約 */
+  allRegistrations: Registration[]
   closures: Closure[]
   userStudentId?: string
 }
 
-/** 判斷預約是否仍占用場地 */
 function isActive(r: Registration) {
   return r.status === 'pending' || r.status === 'won'
 }
 
-/** 判斷目前登入者是否為該團體成員 */
-function belongsToUser(r: Registration, studentId?: string) {
-  if (!studentId) return false
-
-  return (
-    r.members?.some((m) => m.studentId === studentId) ||
-    false
-  )
-}
-
-/** 全站已占用時段＋本次選擇 */
+/** 顯示時間軸：全站已占用時段＋本次選擇 */
 export function occupiedSlots(
   ctx: SlotContext,
 ): Array<SlotRef & { kind: string }> {
-  const globalOccupied = ctx.registrations
-    .filter(isActive)
-    .map((r) => ({
-      ...r.slot,
-      kind: r.status === 'won' ? '已中籤' : '已登記',
-    }))
-
   return [
     ...ctx.selected.map((s) => ({
       ...s,
       kind: '已選擇',
     })),
-    ...globalOccupied,
+    ...ctx.allRegistrations
+      .filter(isActive)
+      .map((r) => ({
+        ...r.slot,
+        kind: r.status === 'won' ? '已中籤' : '已登記',
+      })),
   ]
 }
 
@@ -85,12 +74,9 @@ export function slotState(
 ): SlotState {
   const key = slotKey(slot)
 
-  const sameSlot = ctx.registrations.filter(
-    (r) => isActive(r) && slotKey(r.slot) === key,
-  )
-
-  const own = sameSlot.find((r) =>
-    belongsToUser(r, ctx.userStudentId),
+  // 個人已登記或已中籤的紀錄。
+  const own = ctx.registrations.find(
+    (r) => slotKey(r.slot) === key && isActive(r),
   )
 
   if (own?.status === 'won') {
@@ -112,10 +98,7 @@ export function slotState(
   }
 
   const lost = ctx.registrations.find(
-    (r) =>
-      r.status === 'lost' &&
-      slotKey(r.slot) === key &&
-      belongsToUser(r, ctx.userStudentId),
+    (r) => r.status === 'lost' && slotKey(r.slot) === key,
   )
 
   if (lost) {
@@ -127,10 +110,15 @@ export function slotState(
     }
   }
 
-  if (sameSlot.length > 0) {
+  // 全站同一球場同一時段不可重複登記。
+  const globallyOccupied = ctx.allRegistrations.some(
+    (r) => isActive(r) && slotKey(r.slot) === key,
+  )
+
+  if (globallyOccupied) {
     return {
       status: 'blocked',
-      label: '已有其他團體登記',
+      label: '已有團體登記',
       reason: '此球場時段已有其他團體登記或中籤',
       selectable: false,
     }
@@ -159,12 +147,7 @@ export function slotState(
   }
 
   const group = courtGroup(slot.venueId, slot.court)
-  const win = registrationWindow(
-    slot.date,
-    slot.hour,
-    group,
-    ctx.now,
-  )
+  const win = registrationWindow(slot.date, slot.hour, group, ctx.now)
 
   if (!win.open) {
     if (win.reason === 'drawn') {
@@ -193,9 +176,21 @@ export function slotState(
     }
   }
 
-  const occupied = occupiedSlots(ctx)
+  // 個人間隔限制：只檢查登入者參與的預約，不影響其他團體。
+  const personalOccupied = [
+    ...ctx.selected.map((s) => ({
+      ...s,
+      kind: '已選擇',
+    })),
+    ...ctx.registrations
+      .filter(isActive)
+      .map((r) => ({
+        ...r.slot,
+        kind: r.status === 'won' ? '已中籤' : '已登記',
+      })),
+  ]
 
-  const conflict = findGapConflict(slot, occupied)
+  const conflict = findGapConflict(slot, personalOccupied)
 
   if (conflict) {
     const occ = conflict as SlotRef & { kind: string }
@@ -203,31 +198,25 @@ export function slotState(
 
     return {
       status: 'blocked',
-      label: same ? '同時段已有預約' : '需間隔一時段',
-      reason: `${same ? '同一時段' : '與相鄰時段'}衝突：${describeSlot(occ)}（${occ.kind}），兩次使用之間至少需空出一個完整時段`,
+      label: same ? '同時段已有選擇' : '需間隔一時段',
+      reason: `${same ? '同一時段' : '與相鄰時段'}衝突：你在 ${describeSlot(occ)}（${occ.kind}），兩次使用之間至少需空出一個完整時段`,
       selectable: false,
     }
   }
 
-  // 每日上限以全站所有團體成員的登記計算。
-  const existingForUser = ctx.registrations.filter(
-    (r) =>
-      isActive(r) &&
-      r.slot.date === slot.date &&
-      belongsToUser(r, ctx.userStudentId),
-  )
-
-  const selectedForDay = ctx.selected.filter(
-    (s) => s.date === slot.date,
-  )
-
-  const used = existingForUser.length + selectedForDay.length
+  const used =
+    ctx.selected.filter((s) => s.date === slot.date).length +
+    ctx.registrations.filter(
+      (r) =>
+        r.slot.date === slot.date &&
+        isActive(r),
+    ).length
 
   if (used >= MAX_SLOTS_PER_DAY) {
     return {
       status: 'limit',
       label: `已達 ${MAX_SLOTS_PER_DAY} 個上限`,
-      reason: `你在此日期已登記或選擇 ${MAX_SLOTS_PER_DAY} 個時段，已達上限`,
+      reason: `你在此日期已選擇／登記 ${MAX_SLOTS_PER_DAY} 個時段，已達上限`,
       selectable: false,
     }
   }
