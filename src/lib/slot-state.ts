@@ -3,6 +3,8 @@ import {
   CLOSURE_REASON_LABEL,
   MAX_SLOTS_PER_DAY,
   courtGroup,
+  poolSlotKey,
+  poolCourts,
   describeSlot,
   findClosure,
   findGapConflict,
@@ -76,7 +78,7 @@ export function slotState(
 
   // 個人已登記或已中籤的紀錄。
   const own = ctx.registrations.find(
-    (r) => slotKey(r.slot) === key && isActive(r),
+    (r) => poolSlotKey(r.slot) === poolSlotKey(slot) && isActive(r),
   )
 
   if (own?.status === 'won') {
@@ -112,7 +114,7 @@ export function slotState(
 
   // 全站同一球場同一時段不可重複登記。
   const globallyOccupied = ctx.allRegistrations.some(
-    (r) => r.status === 'won' && slotKey(r.slot) === key,
+    (r) => r.status === 'won' && poolSlotKey(r.slot) === poolSlotKey(slot),
   )
 
   if (globallyOccupied) {
@@ -124,7 +126,7 @@ export function slotState(
     }
   }
 
-  if (ctx.selected.some((s) => slotKey(s) === key)) {
+  if (ctx.selected.some((s) => poolSlotKey(s) === poolSlotKey(slot))) {
     return {
       status: 'selected',
       label: '已選擇',
@@ -133,7 +135,9 @@ export function slotState(
     }
   }
 
-  const closure = findClosure(ctx.closures, slot)
+  const groupCourts = poolCourts(slot.venueId, courtGroup(slot.venueId, slot.court))
+  const allCourtsClosed = groupCourts.every((court) => !!findClosure(ctx.closures, { ...slot, court }))
+  const closure = allCourtsClosed ? findClosure(ctx.closures, slot) : undefined
 
   if (closure) {
     const reason = CLOSURE_REASON_LABEL[closure.reason]
