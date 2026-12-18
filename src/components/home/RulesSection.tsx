@@ -104,28 +104,51 @@ function GroupTable() {
     ['東區羽球場', 5, 3, 2],
   ] as const
   return (
-    <div className="mt-6 overflow-x-auto rounded-2xl border">
-      <table className="w-full min-w-[480px] text-sm">
-        <thead className="bg-secondary text-secondary-foreground">
-          <tr>
-            <th className="px-4 py-3 text-left font-semibold">場地</th>
-            <th className="px-4 py-3 text-right font-semibold">總球場數</th>
-            <th className="px-4 py-3 text-right font-semibold">提前一天抽籤組</th>
-            <th className="px-4 py-3 text-right font-semibold">當天即時抽籤組</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([name, total, adv, same]) => (
-            <tr key={name} className="border-t">
-              <td className="px-4 py-3 font-medium">{name}</td>
-              <td className="px-4 py-3 text-right">{total} 個</td>
-              <td className="px-4 py-3 text-right">{adv} 個</td>
-              <td className="px-4 py-3 text-right">{same} 個</td>
+    <>
+      <div className="mt-6 grid gap-3 sm:hidden">
+        {rows.map(([name, total, adv, same]) => (
+          <div key={name} className="rounded-xl border bg-background p-3">
+            <p className="font-semibold">{name}</p>
+            <div className="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
+              <div className="rounded-lg bg-secondary/70 p-2">
+                <p className="text-muted-foreground">總球場</p>
+                <p className="mt-1 text-base font-bold">{total} 個</p>
+              </div>
+              <div className="rounded-lg bg-secondary/70 p-2">
+                <p className="text-muted-foreground">提前一天</p>
+                <p className="mt-1 text-base font-bold">{adv} 個</p>
+              </div>
+              <div className="rounded-lg bg-secondary/70 p-2">
+                <p className="text-muted-foreground">當天即時</p>
+                <p className="mt-1 text-base font-bold">{same} 個</p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-6 hidden overflow-x-auto rounded-2xl border sm:block">
+        <table className="w-full min-w-[480px] text-sm">
+          <thead className="bg-secondary text-secondary-foreground">
+            <tr>
+              <th className="px-4 py-3 text-left font-semibold">場地</th>
+              <th className="px-4 py-3 text-right font-semibold">總球場數</th>
+              <th className="px-4 py-3 text-right font-semibold">提前一天抽籤組</th>
+              <th className="px-4 py-3 text-right font-semibold">當天即時抽籤組</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rows.map(([name, total, adv, same]) => (
+              <tr key={name} className="border-t">
+                <td className="px-4 py-3 font-medium">{name}</td>
+                <td className="px-4 py-3 text-right">{total} 個</td>
+                <td className="px-4 py-3 text-right">{adv} 個</td>
+                <td className="px-4 py-3 text-right">{same} 個</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   )
 }
 
