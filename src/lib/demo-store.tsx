@@ -369,6 +369,13 @@ export function DemoStoreProvider({
 
           if (!studentId) continue
 
+          const semesterPoints = violationPoints.filter(
+            (point) => point.studentId === studentId && point.date >= semesterStart,
+          ).length
+          if (semesterPoints >= 2) {
+            memberErrors.push('成員 ' + studentId + ' 本學期已累積 2 點，暫停預約資格。')
+          }
+
           const previousSlots = activeRegistrations
             .filter((registration) =>
               getMembers(registration).some(
