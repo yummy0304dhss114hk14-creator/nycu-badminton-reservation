@@ -39,6 +39,7 @@ export interface Registration {
   status: RegistrationStatus
   createdAt: string
   members?: GroupMember[]
+  contactEmail?: string
   emailStatus?: EmailStatus
   emailError?: string
 }
