@@ -166,7 +166,7 @@ export function LotteryAdmin() {
                       <td className="px-4 py-2.5">
                         <span className="font-display text-base font-bold">{slotLabel(r.slot.hour)}</span>
                         <span className="block text-xs text-muted-foreground">
-                          {getVenue(r.slot.venueId).name} {courtLabel(r.slot.court)} 面
+                          {getVenue(r.slot.venueId).name} {courtLabel(r.slot.court)} 場
                         </span>
                       </td>
                       <td className="px-4 py-2.5">
@@ -288,7 +288,7 @@ function ParticipantsDialog({ round, onClose }: { round: LotteryRound | null; on
       <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {getVenue(round.slot.venueId).name} {courtLabel(round.slot.court)} 面・{slotLabel(round.slot.hour)}
+            {getVenue(round.slot.venueId).name} {courtLabel(round.slot.court)} 場・{slotLabel(round.slot.hour)}
           </DialogTitle>
           <DialogDescription>
             {dateLabel(round.slot.date)}（{weekdayLabel(round.slot.date)}）・{GROUP_LABEL[round.group]}・抽籤{' '}
