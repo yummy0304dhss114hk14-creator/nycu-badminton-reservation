@@ -48,7 +48,7 @@ export function GroupLegend() {
 
 export function VenuesSection({ onPick }: { onPick: (id: VenueId) => void }) {
   return (
-    <section id="venues" className="mx-auto max-w-content px-4 pt-24 sm:px-6">
+    <section id="venues" className="mx-auto max-w-content px-3 pt-16 sm:px-6 sm:pt-24">
       <SectionHeading title="場地介紹" />
       <div className="grid gap-6 md:grid-cols-2">
         {VENUES.map((v) => (
@@ -65,10 +65,10 @@ export function VenuesSection({ onPick }: { onPick: (id: VenueId) => void }) {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-navy/80 via-navy/10 to-transparent" />
               <div className="absolute bottom-4 left-5 text-white">
-                <h3 className="text-2xl font-black">{v.name}</h3>
+                <h3 className="text-xl font-black sm:text-2xl">{v.name}</h3>
               </div>
             </div>
-            <div className="space-y-5 p-6">
+            <div className="space-y-4 p-4 sm:space-y-5 sm:p-6">
               <p className="text-[15px] leading-relaxed text-foreground/80">{v.description}</p>
               <Button className="w-full rounded-full" size="lg" onClick={() => onPick(v.id)}>
                 預約{v.name} <ArrowRight />
