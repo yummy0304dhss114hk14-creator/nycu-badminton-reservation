@@ -35,6 +35,7 @@ import {
   VENUES,
   addDays,
   courtGroup,
+  courtLabel,
   dateLabel,
   getVenue,
   hourLabel,
