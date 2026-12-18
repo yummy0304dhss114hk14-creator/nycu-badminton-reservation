@@ -134,11 +134,11 @@ export function Panel({
   className?: string
 }) {
   return (
-    <section className={cn('rounded-3xl border bg-card p-5 shadow-sm sm:p-6', className)}>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <section className={cn('min-w-0 rounded-3xl border bg-card p-3 shadow-sm sm:p-6', className)}>
+      <div className="mb-4 flex min-w-0 flex-col items-start justify-between gap-3 sm:flex-row sm:flex-wrap">
         <div>
           <h2 className="text-lg font-bold">{title}</h2>
-          {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
+          {description && <p className="mt-0.5 break-words text-xs leading-relaxed text-muted-foreground sm:text-sm">{description}</p>}
         </div>
         {action}
       </div>
