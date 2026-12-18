@@ -6,6 +6,7 @@ import {
   courtLabel,
   hourLabel,
   slotKey,
+  poolSlotKey,
   type Venue,
 } from '@/lib/booking-rules'
 import { useDemoStore } from '@/lib/demo-store'
@@ -21,7 +22,7 @@ export function useLotteryRounds(date: string): LotteryRound[] {
       const entries = allRegistrations.filter(
         (registration) =>
           registration.slot.date === date &&
-          slotKey(registration.slot) === round.key &&
+          poolSlotKey(registration.slot) === round.key &&
           registration.status !== 'cancelled',
       )
       if (entries.length === 0) return round
@@ -74,11 +75,14 @@ export function UsageGrid({ venue, date }: { venue: Venue; date: string }) {
               {HOURS.map((h) => {
                 const slot = { venueId: venue.id, court: c.number, date, hour: h }
                 const closure = findClosure(closures, slot)
-                const round = byKey.get(slotKey(slot))
+                const round = byKey.get(poolSlotKey(slot))
+                const assigned = round?.entries?.find((entry) => entry.status === 'won' && entry.slot.court === c.number)
                 const title = closure
                   ? `${hourLabel(h)} 封場`
-                  : round?.drawn
-                    ? `${hourLabel(h)} 已抽籤・中籤 ${round.winner ?? '—'}・${round.applicants} 人參加`
+                  : assigned
+                    ? `${hourLabel(h)} 已分配 ${courtLabel(c.number)} 場`
+                    : round?.drawn
+                      ? `${hourLabel(h)} 已抽籤・此球場未分配`
                     : `${hourLabel(h)} 待抽籤・已登記 ${round?.applicants ?? 0} 人`
                 return (
                   <td
@@ -92,7 +96,7 @@ export function UsageGrid({ venue, date }: { venue: Venue; date: string }) {
                       !closure && round && !round.drawn && 'bg-sky/25 text-[oklch(0.38_0.12_240)]',
                     )}
                   >
-                    {closure ? '' : round?.drawn ? '✓' : round?.applicants}
+                    {closure ? '' : assigned ? '✓' : round?.drawn ? '—' : round?.applicants}
                   </td>
                 )
               })}
