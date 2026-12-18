@@ -25,7 +25,10 @@ export interface DemoUser {
   email: string
   department: string
 }
-
+export interface GroupMember {
+  studentId: string
+  name: string
+}
 export type RegistrationStatus = 'pending' | 'won' | 'lost' | 'cancelled'
 export type EmailStatus = 'queued' | 'sent' | 'failed'
 
@@ -35,6 +38,7 @@ export interface Registration {
   slot: SlotRef
   status: RegistrationStatus
   createdAt: string
+  members?: GroupMember[]
   emailStatus?: EmailStatus
   emailError?: string
 }
