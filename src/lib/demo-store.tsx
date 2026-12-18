@@ -8,6 +8,8 @@ import {
   lotteryAt,
   validateRegistration,
   slotKey,
+  poolCourts,
+  poolSlotKey,
   type Clock,
   type Closure,
   type SlotRef,
@@ -83,25 +85,24 @@ function drawDueRegistrations(registrations: Registration[], now: Clock): Regist
     if (registration.status !== 'pending') continue
     const group = courtGroup(registration.slot.venueId, registration.slot.court)
     if (isBefore(now, lotteryAt(registration.slot.date, registration.slot.hour, group))) continue
-    const key = slotKey(registration.slot)
+    const key = poolSlotKey(registration.slot)
     due.set(key, [...(due.get(key) ?? []), registration])
   }
   if (due.size === 0) return registrations
-
-  const results = new Map<string, string>()
-  for (const [key, entries] of due) {
-    const winner = entries[Math.floor(Math.random() * entries.length)]
-    for (const entry of entries) results.set(entry.id, entry.id === winner.id ? 'won' : 'lost')
-  }
-  return registrations.map((registration) => {
-    const result = results.get(registration.id)
-    if (!result) return registration
-    return {
-      ...registration,
-      status: result as 'won' | 'lost',
-      emailStatus: result === 'won' ? 'queued' : registration.emailStatus,
+  const updates = new Map<string, Registration>()
+  for (const entries of due.values()) {
+    const first = entries[0]
+    const group = courtGroup(first.slot.venueId, first.slot.court)
+    const availableCourts = poolCourts(first.slot.venueId, group)
+    const shuffled = [...entries].sort(() => Math.random() - 0.5)
+    const winners = shuffled.slice(0, availableCourts.length)
+    const assigned = new Map(winners.map((entry, index) => [entry.id, availableCourts[index]]))
+    for (const entry of entries) {
+      const court = assigned.get(entry.id)
+      updates.set(entry.id, court ? { ...entry, slot: { ...entry.slot, court }, status: 'won', emailStatus: 'queued' } : { ...entry, status: 'lost' })
     }
-  })
+  }
+  return registrations.map((registration) => updates.get(registration.id) ?? registration)
 }
 
 function semesterStartDate(date: string) {
@@ -294,11 +295,11 @@ export function DemoStoreProvider({
       const occupiedKeys = new Set(
         activeRegistrations
           .filter((registration) => registration.status === 'won')
-          .map((registration) => slotKey(registration.slot)),
+          .map((registration) => poolSlotKey(registration.slot)),
       )
 
       const occupiedErrors = slots
-        .filter((slot) => occupiedKeys.has(slotKey(slot)))
+        .filter((slot) => occupiedKeys.has(poolSlotKey(slot)))
         .map(() => '部分時段已經有其他團體登記，請重新選擇。')
 
       if (occupiedErrors.length) {
