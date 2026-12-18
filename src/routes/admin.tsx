@@ -57,7 +57,7 @@ function AdminPage() {
   }, [isAdmin, tab])
 
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,oklch(0.96_0.02_252)_0%,var(--background)_320px)]">
+    <div className="admin-page min-h-screen min-w-0 overflow-x-hidden bg-[linear-gradient(180deg,oklch(0.96_0.02_252)_0%,var(--background)_320px)]">
       <header className="border-b bg-navy text-white">
         <div className="bg-black/20">
           <p className="mx-auto flex max-w-content items-center justify-center gap-2 px-4 py-1.5 text-xs sm:px-6">
@@ -98,7 +98,7 @@ function AdminPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-content px-4 py-10 sm:px-6">
+      <main className="mx-auto min-w-0 max-w-content px-3 py-5 sm:px-6 sm:py-10">
         {!now ? (
           <Skeleton className="h-96 w-full rounded-3xl" />
         ) : !isAdmin ? (
@@ -110,36 +110,36 @@ function AdminPage() {
                 <p className="font-display text-sm font-bold tracking-[0.3em] text-primary/70 uppercase">
                   Admin console
                 </p>
-                <h1 className="text-3xl font-black tracking-tight">羽球場管理後台</h1>
+                <h1 className="text-2xl font-black tracking-tight sm:text-3xl">羽球場管理後台</h1>
                 <p className="mt-1 text-sm text-muted-foreground">{TAB_DESCRIPTIONS[tab] ?? '管理羽球場預約與場地資訊。'}</p>
               </div>
               <p className="text-sm text-muted-foreground">登入身分：{DEMO_ADMIN.name}</p>
             </div>
             <Tabs value={tab} onValueChange={setTab}>
-              <TabsList className="mb-6 h-auto w-full flex-wrap justify-start gap-1 rounded-2xl bg-card p-1.5 shadow-sm sm:w-auto">
+              <TabsList className="mb-6 grid h-auto w-full grid-cols-2 gap-1 rounded-2xl bg-card p-1.5 shadow-sm sm:flex sm:w-auto sm:flex-wrap sm:justify-start">
                 {TABS.map((t) => (
                   <TabsTrigger
                     key={t.id}
                     value={t.id}
-                    className="gap-1.5 rounded-xl px-4 py-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                    className="h-auto min-w-0 whitespace-normal rounded-xl px-2 py-2 text-xs leading-snug sm:gap-1.5 sm:px-4 sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                   >
                     <t.icon className="size-4" /> {t.label}
                   </TabsTrigger>
                 ))}
               </TabsList>
-              <TabsContent value="overview">
+              <TabsContent value="overview" className="min-w-0">
                 <AdminOverview onNavigate={setTab} />
               </TabsContent>
-              <TabsContent value="venues">
+              <TabsContent value="venues" className="min-w-0">
                 <VenueAdmin />
               </TabsContent>
-              <TabsContent value="closures">
+              <TabsContent value="closures" className="min-w-0">
                 <ClosureAdmin />
               </TabsContent>
-              <TabsContent value="lottery">
+              <TabsContent value="lottery" className="min-w-0">
                 <LotteryAdmin />
               </TabsContent>
-              <TabsContent value="roster">
+              <TabsContent value="roster" className="min-w-0">
                 <RosterAdmin />
               </TabsContent>
             </Tabs>
