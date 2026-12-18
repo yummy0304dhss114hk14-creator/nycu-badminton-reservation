@@ -61,7 +61,7 @@ export function UsageGrid({ venue, date }: { venue: Venue; date: string }) {
           {venue.courts.map((c) => (
             <tr key={c.number}>
               <th className="text-left font-semibold whitespace-nowrap">
-                第 {courtLabel(c.number)} 面
+                {courtLabel(c.number)} 場
                 <span
                   className={cn(
                     'ml-1 rounded px-1 text-[10px] font-medium',
