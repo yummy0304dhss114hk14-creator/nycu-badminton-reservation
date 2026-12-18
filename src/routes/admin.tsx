@@ -105,23 +105,23 @@ function AdminPage() {
           <AdminLogin />
         ) : (
           <>
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="font-display text-sm font-bold tracking-[0.3em] text-primary/70 uppercase">
+            <div className="mb-6 flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div className="min-w-0 w-full">
+                <p className="font-display text-xs font-bold tracking-[0.22em] text-primary/70 uppercase sm:text-sm sm:tracking-[0.3em]">
                   Admin console
                 </p>
-                <h1 className="text-2xl font-black tracking-tight sm:text-3xl">羽球場管理後台</h1>
-                <p className="mt-1 text-sm text-muted-foreground">{TAB_DESCRIPTIONS[tab] ?? '管理羽球場預約與場地資訊。'}</p>
+                <h1 className="mt-1 break-words text-2xl font-black leading-tight tracking-tight sm:text-3xl">羽球場管理後台</h1>
+                <p className="mt-2 max-w-2xl break-words text-sm leading-relaxed text-muted-foreground">{TAB_DESCRIPTIONS[tab] ?? '管理羽球場預約與場地資訊。'}</p>
               </div>
-              <p className="text-sm text-muted-foreground">登入身分：{DEMO_ADMIN.name}</p>
+              <p className="w-fit max-w-full break-words rounded-full bg-card px-3 py-2 text-xs leading-relaxed text-muted-foreground sm:shrink-0 sm:text-sm">登入身分：{DEMO_ADMIN.name}</p>
             </div>
             <Tabs value={tab} onValueChange={setTab}>
-              <TabsList className="mb-6 grid h-auto w-full grid-cols-2 gap-2 rounded-2xl bg-card p-2 shadow-sm sm:flex sm:w-auto sm:flex-wrap sm:justify-start sm:gap-1">
+              <TabsList className="mb-6 grid h-auto min-w-0 w-full grid-cols-2 gap-2 rounded-2xl bg-card p-2 shadow-sm sm:flex sm:w-auto sm:flex-wrap sm:justify-start sm:gap-1">
                 {TABS.map((t) => (
                   <TabsTrigger
                     key={t.id}
                     value={t.id}
-                    className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 whitespace-normal break-keep rounded-xl px-2 py-2 text-center text-[13px] leading-tight sm:min-h-10 sm:flex-row sm:gap-1.5 sm:px-4 sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                    className="flex min-h-14 min-w-0 flex-row items-center justify-center gap-1.5 whitespace-normal break-words rounded-xl px-2 py-2 text-center text-xs leading-snug [overflow-wrap:anywhere] sm:min-h-10 sm:gap-1.5 sm:px-4 sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                   >
                     <t.icon className="size-4" /> {t.label}
                   </TabsTrigger>
