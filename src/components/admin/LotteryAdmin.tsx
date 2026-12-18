@@ -264,22 +264,25 @@ export function LotteryAdmin() {
 
 function ParticipantsDialog({ round, onClose }: { round: LotteryRound | null; onClose: () => void }) {
   if (!round) return null
-  const people = Array.from({ length: round.applicants }, (_, i) => {
-    const seed = `${round.key}#${i}`
-    const name = i === 0 && round.winner ? round.winner : demoMaskedName(seed)
-    return {
-      id: seed,
-      name,
-      studentId: `11${Math.floor(stableHash(seed) * 9)}5${String(Math.floor(stableHash(seed + 's') * 99999)).padStart(5, '0')}`.replace(/(\d{3})\d{3}/, '$1***'),
-      result: !round.drawn
-        ? 'pending'
-        : i === 0 && round.winner
-          ? 'won'
-          : i === 1 && round.excluded
-            ? 'excluded'
-            : 'lost',
-    }
-  })
+  const people = round.entries?.length
+    ? round.entries.flatMap((entry) =>
+        (entry.members ?? []).map((member, index) => ({
+          id: `${entry.id}-${index}`,
+          name: member.name,
+          studentId: member.studentId,
+          result: entry.status,
+        })),
+      )
+    : Array.from({ length: round.applicants }, (_, i) => {
+        const seed = `${round.key}#${i}`
+        const name = i === 0 && round.winner ? round.winner : demoMaskedName(seed)
+        return {
+          id: seed,
+          name,
+          studentId: `11${Math.floor(stableHash(seed) * 9)}5${String(Math.floor(stableHash(seed + 's') * 99999)).padStart(5, '0')}`.replace(/(\d{3})\d{3}/, '$1***'),
+          result: !round.drawn ? 'pending' : i === 0 && round.winner ? 'won' : i === 1 && round.excluded ? 'excluded' : 'lost',
+        }
+      })
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-md">
@@ -293,8 +296,13 @@ function ParticipantsDialog({ round, onClose }: { round: LotteryRound | null; on
           </DialogDescription>
         </DialogHeader>
         <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
-          展示資料：姓名與學號已遮蔽。正式抽籤以伺服器端安全亂數，於排除違反間隔規則者後公平抽出。
+          {round.entries?.length ? '以下為實際登記名單與抽籤結果。' : '以下為展示用模擬名單；正式系統應以伺服器端安全亂數執行抽籤。'}
         </p>
+        {round.entries?.[0]?.contactEmail && (
+          <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
+            中籤通知信箱：{round.entries.find((entry) => entry.status === 'won')?.contactEmail ?? round.entries[0].contactEmail}
+          </p>
+        )}
         <ul className="divide-y rounded-2xl border">
           {people.map((p) => (
             <li key={p.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
