@@ -56,30 +56,30 @@ export function RulesSection() {
               key={a.id}
               id={`rule-${a.id}`}
               className={cn(
-                'rounded-3xl border bg-card p-6 shadow-[0_1px_2px_oklch(0.4_0.1_260/0.04),0_8px_24px_-12px_oklch(0.4_0.1_260/0.12)] sm:p-8',
+                'min-w-0 rounded-3xl border bg-card p-4 shadow-[0_1px_2px_oklch(0.4_0.1_260/0.04),0_8px_24px_-12px_oklch(0.4_0.1_260/0.12)] sm:p-8',
                 a.id === 'gap' && 'border-primary/30 ring-4 ring-primary/5',
               )}
             >
-              <header className="mb-4 flex items-center gap-3">
+              <header className="mb-4 flex min-w-0 flex-wrap items-center gap-3">
                 <span className="flex size-10 items-center justify-center rounded-xl bg-primary font-display text-lg font-bold text-primary-foreground">
                   {i + 1}
                 </span>
-                <h3 className="text-xl font-bold">
+                <h3 className="min-w-0 flex-1 break-words text-base font-bold sm:text-xl">
                   第{NUM[i]}條　{a.title}
                   {a.id === 'gap' && (
-                    <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 align-middle text-xs font-semibold text-primary">
+                    <span className="ml-1 inline-block rounded-full bg-primary/10 px-2 py-0.5 align-middle text-xs font-semibold text-primary">
                       最重要
                     </span>
                   )}
                 </h3>
               </header>
-              <ol className="space-y-2.5 text-[15px] leading-relaxed text-foreground/85">
+              <ol className="min-w-0 space-y-2.5 text-sm leading-relaxed text-foreground/85 sm:text-[15px]">
                 {a.items.map((item, j) => (
-                  <li key={j} className="flex gap-3">
+                  <li key={j} className="flex min-w-0 gap-2 sm:gap-3">
                     <span className="mt-0.5 shrink-0 font-display font-bold text-primary/70">
                       {i + 1}.{j + 1}
                     </span>
-                    <span>{item}</span>
+                    <span className="min-w-0 flex-1 break-words">{item}</span>
                   </li>
                 ))}
               </ol>
@@ -131,14 +131,14 @@ function GroupTable() {
 
 function GapExample() {
   return (
-    <div className="mt-6 rounded-2xl bg-secondary/60 p-4 sm:p-5">
+    <div className="mt-6 min-w-0 rounded-2xl bg-secondary/60 p-3 sm:p-5">
       <p className="mb-3 text-sm font-semibold text-secondary-foreground">範例</p>
       <div className="grid gap-2 sm:grid-cols-4">
         {GAP_EXAMPLE.map((e) => (
           <div
             key={e.slot}
             className={cn(
-              'rounded-xl border px-3 py-2.5 text-sm',
+              'min-w-0 rounded-xl border px-3 py-2.5 text-sm break-words',
               e.tone === 'picked' && 'border-primary bg-primary text-primary-foreground',
               e.tone === 'blocked' &&
                 'border-dashed bg-muted text-muted-foreground',
