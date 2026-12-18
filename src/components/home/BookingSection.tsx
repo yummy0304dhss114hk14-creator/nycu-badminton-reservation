@@ -799,7 +799,7 @@ function SelectionPanel({
                       </span>
                       <span className="min-w-0 flex-1 text-xs">
                         <span className="block font-medium text-foreground">
-                          {getVenue(s.venueId).name} {courtLabel(s.court)} 場
+                          {getVenue(s.venueId).name}・中籤後分配球場
                         </span>
                         <span className="text-muted-foreground">
                           {s.date !== date && `${dateLabel(s.date)}・`}
@@ -941,7 +941,7 @@ function DayTimeline({
               key={h}
               title={
                 here
-                  ? `${hourLabel(h)} ${getVenue(here.venueId).name} ${courtLabel(here.court)} 場（${here.kind}）`
+                  ? `${hourLabel(h)} ${getVenue(here.venueId).name} ${here.kind === '已中籤' ? courtLabel(here.court) + ' 場' : '中籤後分配球場'}（${here.kind}）`
                   : near
                     ? `${hourLabel(h)} 需間隔，不可選擇`
                     : `${hourLabel(h)} 可選擇`
