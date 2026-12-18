@@ -118,9 +118,9 @@ function GroupTable() {
           {rows.map(([name, total, adv, same]) => (
             <tr key={name} className="border-t">
               <td className="px-4 py-3 font-medium">{name}</td>
-              <td className="px-4 py-3 text-right">{total} 面</td>
-              <td className="px-4 py-3 text-right">{adv} 面</td>
-              <td className="px-4 py-3 text-right">{same} 面</td>
+              <td className="px-4 py-3 text-right">{total} 個</td>
+              <td className="px-4 py-3 text-right">{adv} 個</td>
+              <td className="px-4 py-3 text-right">{same} 個</td>
             </tr>
           ))}
         </tbody>
