@@ -41,7 +41,7 @@ export function Hero() {
             線上預約系統
           </h1>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-white/75">
-            綜合球館共 6 面：A–C 面為提前一天抽籤組，D–F 面為當天即時抽籤組。東區羽球場共 5 面：A–C 面為提前一天抽籤組，D–E 面為當天即時抽籤組。
+            綜合球館共 6 個球場：A–C 場為提前一天抽籤組，D–F 場為當天即時抽籤組。東區羽球場共 5 個球場：A–C 場為提前一天抽籤組，D–E 場為當天即時抽籤組。
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button
