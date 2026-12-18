@@ -91,8 +91,6 @@ export function BookingSection({
 
   // 每個新選取的時段，預設建立兩人名單。
   React.useEffect(() => {
-    if (!user) return
-
     setMembersBySlot((prev) => {
       const next = { ...prev }
       const selectedKeys = new Set(selected.map(slotKey))
@@ -102,7 +100,7 @@ export function BookingSection({
 
         if (!next[key]) {
           next[key] = [
-            { studentId: user.studentId, name: user.name },
+            { studentId: user?.studentId ?? '', name: user?.name ?? '' },
             { studentId: '', name: '' },
           ]
         }
@@ -350,6 +348,10 @@ export function BookingSection({
           <SelectionPanel
             ctx={ctx}
             date={date}
+            membersBySlot={membersBySlot}
+            onMembersChange={(key, members) =>
+              setMembersBySlot((prev) => ({ ...prev, [key]: members }))
+            }
             onRemove={(s) => setSelected((prev) => prev.filter((x) => slotKey(x) !== slotKey(s)))}
             onClear={() => setSelected([])}
             onSubmit={openConfirm}
@@ -715,9 +717,13 @@ function SelectionPanel({
   onRemove,
   onClear,
   onSubmit,
+  membersBySlot,
+  onMembersChange,
 }: {
   ctx: SlotContext
   date: string
+  membersBySlot: MembersBySlot
+  onMembersChange: (key: string, members: GroupMember[]) => void
   onRemove: (s: SlotRef) => void
   onClear: () => void
   onSubmit: () => void
@@ -817,30 +823,83 @@ function SelectionPanel({
                 return (
                   <li
                     key={slotKey(s)}
-                    className="flex items-center gap-3 rounded-xl border bg-background px-3 py-2"
+                    className="space-y-3 rounded-xl border bg-background p-3"
                   >
-                    <span className="font-display text-lg font-bold text-primary">
-                      {hourLabel(s.hour)}
-                    </span>
-
-                    <span className="min-w-0 flex-1 text-xs">
-                      <span className="block font-medium text-foreground">
-                        {getVenue(s.venueId).name} {courtLabel(s.court)} 面
+                    <div className="flex items-center gap-3">
+                      <span className="font-display text-lg font-bold text-primary">
+                        {hourLabel(s.hour)}
                       </span>
-                      <span className="text-muted-foreground">
-                        {s.date !== date && `${dateLabel(s.date)}・`}
-                        {GROUP_SHORT[g]}
+                      <span className="min-w-0 flex-1 text-xs">
+                        <span className="block font-medium text-foreground">
+                          {getVenue(s.venueId).name} {courtLabel(s.court)} 面
+                        </span>
+                        <span className="text-muted-foreground">
+                          {s.date !== date && `${dateLabel(s.date)}・`}
+                          {GROUP_SHORT[g]}
+                        </span>
                       </span>
-                    </span>
-
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`移除 ${hourLabel(s.hour)}`}
-                      onClick={() => onRemove(s)}
-                    >
-                      <X />
-                    </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`移除 ${hourLabel(s.hour)}`}
+                        onClick={() => onRemove(s)}
+                      >
+                        <X />
+                      </Button>
+                    </div>
+                    <div className="space-y-2 rounded-lg bg-muted/40 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-semibold">團體成員（必須 2、4 或 6 人）</p>
+                        <select
+                          aria-label="團體人數"
+                          className="h-8 rounded-lg border bg-background px-2 text-xs"
+                          value={(membersBySlot[slotKey(s)] ?? []).length || 2}
+                          onChange={(event) => {
+                            const count = Number(event.target.value)
+                            const current = membersBySlot[slotKey(s)] ?? []
+                            onMembersChange(
+                              slotKey(s),
+                              Array.from({ length: count }, (_, i) =>
+                                current[i] ?? { studentId: '', name: '' },
+                              ),
+                            )
+                          }}
+                        >
+                          <option value={2}>2 人</option>
+                          <option value={4}>4 人</option>
+                          <option value={6}>6 人</option>
+                        </select>
+                      </div>
+                      {(membersBySlot[slotKey(s)] ?? [
+                        { studentId: ctx.userStudentId ?? '', name: '' },
+                        { studentId: '', name: '' },
+                      ]).map((member, index, list) => (
+                        <div key={index} className="grid grid-cols-2 gap-2">
+                          <input
+                            aria-label={`成員 ${index + 1} 學號`}
+                            className="h-9 min-w-0 rounded-lg border bg-background px-2 text-xs"
+                            placeholder={`成員 ${index + 1} 學號`}
+                            value={member.studentId}
+                            onChange={(event) => {
+                              const next = [...list]
+                              next[index] = { ...member, studentId: event.target.value }
+                              onMembersChange(slotKey(s), next)
+                            }}
+                          />
+                          <input
+                            aria-label={`成員 ${index + 1} 姓名`}
+                            className="h-9 min-w-0 rounded-lg border bg-background px-2 text-xs"
+                            placeholder={`成員 ${index + 1} 姓名`}
+                            value={member.name}
+                            onChange={(event) => {
+                              const next = [...list]
+                              next[index] = { ...member, name: event.target.value }
+                              onMembersChange(slotKey(s), next)
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </div>
                   </li>
                 )
               })}
