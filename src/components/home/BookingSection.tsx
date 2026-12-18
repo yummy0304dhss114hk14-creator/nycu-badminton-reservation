@@ -34,6 +34,7 @@ import {
   MAX_SLOTS_PER_DAY,
   VENUES,
   addDays,
+  courtGroup,
   poolCourtNumber,
   courtLabel,
   dateLabel,
