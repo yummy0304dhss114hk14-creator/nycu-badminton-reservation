@@ -286,7 +286,7 @@ export function BookingSection({
             {/* Step 4: slots */}
             <Step
               n={4}
-              title={選擇時段・${venue.name} 第 ${activeCourt} 面}
+              title={`選擇時段・${venue.name} 第 ${activeCourt} 面`}
               aside={
                 <span
                   className={cn(
@@ -449,13 +449,13 @@ function GroupNotice({ group, date, today }: { group: LotteryGroup; date: string
   if (group === 'advance') {
     text =
       date === today
-        ? 今日提前組已於 00:00 完成抽籤，不再受理登記。想打今天的球，請改選當天即時抽籤組球場。
-        : 登記截止並抽籤：${dateLabel(date)} 00:00。請在此之前完成登記。
+        ? '今日提前組已於 00:00 完成抽籤，不再受理登記。想打今天的球，請改選當天即時抽籤組球場。'
+        : `登記截止並抽籤：${dateLabel(date)} 00:00。請在此之前完成登記。`
   } else {
     text =
       date === today
         ? '每個場次於開始前 30 分鐘抽籤（例如 18:00 場次於 17:30 抽籤），請於抽籤前完成登記。'
-        : 當天即時抽籤組於使用日當天 00:00 開放登記（${dateLabel(date)}）。
+        : `當天即時抽籤組於使用日當天 00:00 開放登記（${dateLabel(date)}）。`
   }
   return (
     <p className="mb-4 flex items-start gap-2 rounded-xl bg-secondary/70 px-3.5 py-2.5 text-sm text-secondary-foreground">
@@ -509,7 +509,7 @@ function SlotCard({
       onClick={onClick}
       aria-disabled={!state.selectable}
       aria-pressed={state.status === 'selected'}
-      aria-label={${slotLabel(slot.hour)}，${state.label}${state.reason ? ，${state.reason} : ''}}
+      aria-label={`${slotLabel(slot.hour)}，${state.label}${state.reason ? `，${state.reason}` : ''}`}
       title={state.reason}
       className={cn(
         'group relative rounded-2xl border-2 p-3 text-left transition-all duration-150 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none motion-reduce:hover:translate-y-0',
