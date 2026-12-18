@@ -67,7 +67,9 @@ function AdminPage() {
         </div>
         <div className="mx-auto flex h-16 max-w-content items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <Logo inverted />
+            <Link to="/" hash="top" aria-label="返回預約網站首頁" className="rounded-md transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80">
+              <Logo inverted />
+            </Link>
             <span className="hidden rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-widest sm:inline-flex sm:items-center sm:gap-1.5">
               <ShieldCheck className="size-3.5" /> ADMIN
             </span>
