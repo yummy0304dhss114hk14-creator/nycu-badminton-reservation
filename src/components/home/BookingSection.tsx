@@ -344,13 +344,14 @@ function ConfirmDialog({
 }) {
   const { submitRegistration, user } = useDemoStore()
   const [email, setEmail] = React.useState(user?.email ?? '')
+  const [splitPairsBySlot, setSplitPairsBySlot] = React.useState<Record<string, boolean>>({})
 
   React.useEffect(() => {
     if (user?.email) setEmail(user.email)
   }, [user?.email])
 
   const submit = () => {
-    const result = submitRegistration(selected, membersBySlot, email)
+    const result = submitRegistration(selected, membersBySlot, email, splitPairsBySlot)
     if (!result.ok) {
       toast.error('登記資料有誤', { description: result.errors.join('；') })
       return
@@ -366,7 +367,7 @@ function ConfirmDialog({
         <DialogHeader>
           <DialogTitle>確認團體登記</DialogTitle>
           <DialogDescription>
-            每個時段請分別填寫 2、4 或 6 位成員。中籤後系統才會分配實際球場。
+            每個時段可登記 2、4 或 6 位成員；四人團體可選擇拆成兩組各 2 人獨立抽籤。中籤後系統才會分配實際球場。
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-5">
@@ -410,6 +411,20 @@ function ConfirmDialog({
                     <option value={6}>6 人</option>
                   </select>
                 </label>
+                {members.length === 4 && (
+                  <label className="flex cursor-pointer items-start gap-2 rounded-lg bg-primary/5 p-3 text-sm">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 size-4 accent-primary"
+                      checked={!!splitPairsBySlot[key]}
+                      onChange={(event) => setSplitPairsBySlot((previous) => ({ ...previous, [key]: event.target.checked }))}
+                    />
+                    <span>
+                      <span className="block font-semibold">拆成兩組各 2 人分別抽籤</span>
+                      <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">前兩位與後兩位分成兩筆登記，各自抽籤；可能只有其中一組中籤。</span>
+                    </span>
+                  </label>
+                )}
                 <div className="grid gap-3 sm:grid-cols-2">
                   {members.map((member, index) => (
                     <div key={index} className="space-y-2 rounded-lg bg-muted/40 p-3">
