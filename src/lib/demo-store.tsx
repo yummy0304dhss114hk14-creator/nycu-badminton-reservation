@@ -27,6 +27,9 @@ interface DemoStore {
   now: Clock | null
   user: DemoUser | null
   isAdmin: boolean
+  /** 全站所有預約，供球場占用狀態判斷 */
+  allRegistrations: Registration[]
+  /** 登入者建立或參與的預約 */
   registrations: Registration[]
   closures: Closure[]
   loginAs: (userId: string) => void
@@ -64,15 +67,14 @@ function getMembers(registration: Registration): GroupMember[] {
 }
 
 function isActive(registration: Registration) {
-  return registration.status === 'pending' || registration.status === 'won'
-}
-
-function sameDate(a: SlotRef, b: SlotRef) {
-  return a.date === b.date
+  return (
+    registration.status === 'pending' ||
+    registration.status === 'won'
+  )
 }
 
 function violatesMemberGap(a: SlotRef, b: SlotRef) {
-  return sameDate(a, b) && Math.abs(a.hour - b.hour) < 2
+  return a.date === b.date && Math.abs(a.hour - b.hour) < 2
 }
 
 export function DemoStoreProvider({
@@ -89,7 +91,6 @@ export function DemoStoreProvider({
   const [closures, setClosures] = React.useState<Closure[]>([])
   const [hydrated, setHydrated] = React.useState(false)
 
-  // Load saved data after mounting in the browser.
   React.useEffect(() => {
     const first = taipeiNow()
     setNow(first)
@@ -101,8 +102,11 @@ export function DemoStoreProvider({
         const data = JSON.parse(saved) as PersistedData
 
         setAllRegistrations(
-          Array.isArray(data.registrations) ? data.registrations : [],
+          Array.isArray(data.registrations)
+            ? data.registrations
+            : [],
         )
+
         setClosures(
           Array.isArray(data.closures)
             ? data.closures
@@ -112,6 +116,7 @@ export function DemoStoreProvider({
         const savedUser = DEMO_STUDENTS.find(
           (student) => student.id === data.userId,
         )
+
         if (savedUser) setUser(savedUser)
       } else {
         setClosures(buildDemoClosures(first.date))
@@ -122,11 +127,14 @@ export function DemoStoreProvider({
 
     setHydrated(true)
 
-    const timer = window.setInterval(() => setNow(taipeiNow()), 30_000)
+    const timer = window.setInterval(
+      () => setNow(taipeiNow()),
+      30_000,
+    )
+
     return () => window.clearInterval(timer)
   }, [])
 
-  // Persist registrations, closures and the demo login session.
   React.useEffect(() => {
     if (!hydrated) return
 
@@ -137,14 +145,16 @@ export function DemoStoreProvider({
     }
 
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(data),
+      )
     } catch {
       // The app remains usable if browser storage is unavailable.
     }
   }, [hydrated, allRegistrations, closures, user])
 
-  // Show records created by the current account or involving the current
-  // student's ID as a group member.
+  // 登入者建立或參與的預約。
   const registrations = React.useMemo(() => {
     if (!user) return []
 
@@ -162,6 +172,7 @@ export function DemoStoreProvider({
       const selectedUser = DEMO_STUDENTS.find(
         (student) => student.id === userId,
       )
+
       if (!selectedUser) return
 
       setUser(selectedUser)
@@ -170,7 +181,8 @@ export function DemoStoreProvider({
 
       setAllRegistrations((previous) => {
         const alreadySeeded = previous.some(
-          (registration) => registration.userId === selectedUser.id,
+          (registration) =>
+            registration.userId === selectedUser.id,
         )
 
         if (alreadySeeded) return previous
@@ -190,16 +202,23 @@ export function DemoStoreProvider({
       membersBySlot?: MembersBySlot,
     ): ValidationResult => {
       if (!user || !now) {
-        return { ok: false, errors: ['請先登入後再送出登記。'] }
+        return {
+          ok: false,
+          errors: ['請先登入後再送出登記。'],
+        }
       }
 
       if (!slots.length) {
-        return { ok: false, errors: ['請至少選擇一個時段。'] }
+        return {
+          ok: false,
+          errors: ['請至少選擇一個時段。'],
+        }
       }
 
-      const activeRegistrations = allRegistrations.filter(isActive)
+      const activeRegistrations =
+        allRegistrations.filter(isActive)
 
-      // Check booking windows, closures and rules within this submission.
+      // 檢查登記時間、封場與基本規則。
       const baseResult = validateRegistration({
         selected: slots,
         existing: [],
@@ -209,7 +228,7 @@ export function DemoStoreProvider({
 
       if (!baseResult.ok) return baseResult
 
-      // A court and time slot can only have one active group registration.
+      // 全站同一球場、同一時段只能有一筆有效團體登記。
       const occupiedKeys = new Set(
         activeRegistrations.map((registration) =>
           slotKey(registration.slot),
@@ -221,13 +240,19 @@ export function DemoStoreProvider({
         .map(() => '部分時段已經有其他團體登記，請重新選擇。')
 
       if (occupiedErrors.length) {
-        return { ok: false, errors: [...new Set(occupiedErrors)] }
+        return {
+          ok: false,
+          errors: [...new Set(occupiedErrors)],
+        }
       }
 
-      // Each slot has its own member list.
+      // 每個時段各自使用一份成員名單。
       const entries = slots.map((slot) => {
         const members = membersBySlot?.[slotKey(slot)] ?? [
-          { studentId: user.studentId, name: user.name },
+          {
+            studentId: user.studentId,
+            name: user.name,
+          },
         ]
 
         return { slot, members }
@@ -236,39 +261,48 @@ export function DemoStoreProvider({
       const memberErrors: string[] = []
 
       for (const entry of entries) {
-        const ids = entry.members.map((member) => member.studentId.trim())
+        const ids = entry.members.map((member) =>
+          member.studentId.trim(),
+        )
 
         if (ids.some((id) => !id)) {
           memberErrors.push('團體成員的學號不可空白。')
         }
 
-        if (entry.members.some((member) => !member.name.trim())) {
+        if (
+          entry.members.some((member) => !member.name.trim())
+        ) {
           memberErrors.push('團體成員的姓名不可空白。')
         }
 
         if (new Set(ids).size !== ids.length) {
-          memberErrors.push('同一團體不可重複填寫相同學號。')
+          memberErrors.push(
+            '同一團體不可重複填寫相同學號。',
+          )
         }
 
         if (
           membersBySlot &&
           ![2, 4, 6].includes(entry.members.length)
         ) {
-          memberErrors.push('每筆團體預約必須有 2、4 或 6 位成員。')
+          memberErrors.push(
+            '每筆團體預約必須有 2、4 或 6 位成員。',
+          )
         }
       }
 
-      // Check every member across all active registrations and all venues.
+      // 每位成員都必須符合跨場地、跨團體的每日上限與間隔規則。
       for (const entry of entries) {
         for (const member of entry.members) {
           const studentId = member.studentId.trim()
+
           if (!studentId) continue
 
           const previousSlots = activeRegistrations
             .filter((registration) =>
               getMembers(registration).some(
                 (existingMember) =>
-                  existingMember.studentId === studentId,
+                  existingMember.studentId.trim() === studentId,
               ),
             )
             .map((registration) => registration.slot)
@@ -290,7 +324,9 @@ export function DemoStoreProvider({
             (slot) => slot.date === entry.slot.date,
           ).length
 
-          if (existingSameDayCount + selectedSameDayCount > 5) {
+          if (
+            existingSameDayCount + selectedSameDayCount > 5
+          ) {
             memberErrors.push(
               `成員 ${studentId} 當日的預約登記不可超過 5 筆。`,
             )
@@ -299,9 +335,12 @@ export function DemoStoreProvider({
           const hasGapConflict = [
             ...previousSlots,
             ...otherSelectedSlots.filter(
-              (slot) => slotKey(slot) !== slotKey(entry.slot),
+              (slot) =>
+                slotKey(slot) !== slotKey(entry.slot),
             ),
-          ].some((slot) => violatesMemberGap(slot, entry.slot))
+          ].some((slot) =>
+            violatesMemberGap(slot, entry.slot),
+          )
 
           if (hasGapConflict) {
             memberErrors.push(
@@ -320,21 +359,28 @@ export function DemoStoreProvider({
 
       const stamp = `${now.date} ${String(
         Math.floor(now.minutes / 60),
-      ).padStart(2, '0')}:${String(now.minutes % 60).padStart(2, '0')}`
+      ).padStart(2, '0')}:${String(
+        now.minutes % 60,
+      ).padStart(2, '0')}`
 
-      const created: Registration[] = entries.map((entry, index) => ({
-        id: `r-${user.id}-${Date.now()}-${index}`,
-        userId: user.id,
-        slot: entry.slot,
-        members: entry.members.map((member) => ({
-          studentId: member.studentId.trim(),
-          name: member.name.trim(),
-        })),
-        status: 'pending',
-        createdAt: stamp,
-      }))
+      const created: Registration[] = entries.map(
+        (entry, index) => ({
+          id: `r-${user.id}-${Date.now()}-${index}`,
+          userId: user.id,
+          slot: entry.slot,
+          members: entry.members.map((member) => ({
+            studentId: member.studentId.trim(),
+            name: member.name.trim(),
+          })),
+          status: 'pending',
+          createdAt: stamp,
+        }),
+      )
 
-      setAllRegistrations((previous) => [...created, ...previous])
+      setAllRegistrations((previous) => [
+        ...created,
+        ...previous,
+      ])
 
       return { ok: true, errors: [] }
     },
@@ -342,12 +388,16 @@ export function DemoStoreProvider({
   )
 
   const updateMine = React.useCallback(
-    (id: string, patch: (registration: Registration) => Registration) => {
+    (
+      id: string,
+      patch: (registration: Registration) => Registration,
+    ) => {
       if (!user) return
 
       setAllRegistrations((previous) =>
         previous.map((registration) =>
-          registration.id === id && registration.userId === user.id
+          registration.id === id &&
+          registration.userId === user.id
             ? patch(registration)
             : registration,
         ),
@@ -360,25 +410,33 @@ export function DemoStoreProvider({
     now,
     user,
     isAdmin,
+    allRegistrations,
     registrations,
     closures,
     loginAs,
     logout: () => setUser(null),
     loginAdmin: () => setIsAdmin(true),
     logoutAdmin: () => setIsAdmin(false),
+
     submitRegistration,
+
     cancelRegistration: (id) =>
       updateMine(id, (registration) =>
         registration.status === 'pending'
-          ? { ...registration, status: 'cancelled' }
+          ? {
+              ...registration,
+              status: 'cancelled',
+            }
           : registration,
       ),
+
     retryEmail: (id) =>
       updateMine(id, (registration) => ({
         ...registration,
         emailStatus: 'queued',
         emailError: undefined,
       })),
+
     saveClosure: (closure) =>
       setClosures((previous) =>
         previous.some((item) => item.id === closure.id)
@@ -387,6 +445,7 @@ export function DemoStoreProvider({
             )
           : [closure, ...previous],
       ),
+
     deleteClosure: (id) =>
       setClosures((previous) =>
         previous.filter((closure) => closure.id !== id),
@@ -400,9 +459,10 @@ export function useDemoStore(): DemoStore {
   const context = React.useContext(Ctx)
 
   if (!context) {
-    throw new Error('useDemoStore must be used inside DemoStoreProvider')
+    throw new Error(
+      'useDemoStore must be used inside DemoStoreProvider',
+    )
   }
 
   return context
 }
-
