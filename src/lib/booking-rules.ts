@@ -73,7 +73,7 @@ export const VENUES: Venue[] = [
     description:
       '共 6 個球場，A–C 場為提前一天抽籤組，D–F 場為當天即時抽籤組。',
     features: ['室內木地板', '6 面球場', '更衣淋浴', '夜間照明'],
-    image: '/img/venue-gym.jpg',
+    image: '/img/image.jpg',
     imageCredit: 'Shuhuif / Wikimedia Commons, CC BY-SA 4.0',
     courts: makeCourts('gym', 3, 3),
   },
