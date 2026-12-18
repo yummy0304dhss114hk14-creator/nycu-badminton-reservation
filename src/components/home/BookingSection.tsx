@@ -117,8 +117,8 @@ export function BookingSection({
 
   if (!now || !date) {
     return (
-      <section id="booking" className="relative mt-24 scroll-mt-24">
-        <div className="mx-auto max-w-content px-4 pt-16 sm:px-6">
+      <section id="booking" className="relative mt-16 scroll-mt-24 sm:mt-24">
+        <div className="mx-auto max-w-content px-3 pt-12 sm:px-6 sm:pt-16">
           <div className="mb-8 space-y-3">
             <Skeleton className="h-4 w-32" />
             <Skeleton className="h-9 w-40" />
