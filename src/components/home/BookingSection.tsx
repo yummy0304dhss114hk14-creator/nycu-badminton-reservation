@@ -378,6 +378,113 @@ export function BookingSection({
   )
 }
 
+
+function ConfirmDialog({
+  open,
+  onOpenChange,
+  selected,
+  membersBySlot,
+  onMembersChange,
+  onDone,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  selected: SlotRef[]
+  membersBySlot: MembersBySlot
+  onMembersChange: (key: string, members: GroupMember[]) => void
+  onDone: () => void
+}) {
+  const { submitRegistration } = useDemoStore()
+
+  const submit = () => {
+    const result = submitRegistration(selected, membersBySlot)
+    if (!result.ok) {
+      toast.error('登記資料有誤', { description: result.errors.join('；') })
+      return
+    }
+    toast.success('登記成功！', { description: '已建立各時段的獨立抽籤登記。' })
+    onOpenChange(false)
+    onDone()
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>確認團體登記</DialogTitle>
+          <DialogDescription>
+            每個時段請分別填寫 2、4 或 6 位成員。所有成員都會列入該筆預約名單。
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-5">
+          {selected.map((slot) => {
+            const key = slotKey(slot)
+            const members = membersBySlot[key] ?? []
+            return (
+              <section key={key} className="space-y-3 rounded-xl border p-4">
+                <div className="font-semibold">
+                  {getVenue(slot.venueId).name}・第 {slot.court} 面・{dateLabel(slot.date)}・{slotLabel(slot.hour)}
+                </div>
+                <label className="flex items-center gap-3 text-sm">
+                  <span className="shrink-0">團體人數</span>
+                  <select
+                    className="h-9 rounded-lg border bg-background px-3"
+                    value={members.length || 2}
+                    onChange={(event) => {
+                      const count = Number(event.target.value)
+                      const next = Array.from({ length: count }, (_, i) =>
+                        members[i] ?? { studentId: '', name: '' },
+                      )
+                      onMembersChange(key, next)
+                    }}
+                  >
+                    <option value={2}>2 人</option>
+                    <option value={4}>4 人</option>
+                    <option value={6}>6 人</option>
+                  </select>
+                </label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {members.map((member, index) => (
+                    <div key={index} className="space-y-2 rounded-lg bg-muted/40 p-3">
+                      <p className="text-xs font-semibold text-muted-foreground">成員 {index + 1}</p>
+                      <input
+                        aria-label={`成員 ${index + 1} 學號`}
+                        className="h-9 w-full rounded-lg border bg-background px-3 text-sm"
+                        placeholder="學號"
+                        value={member.studentId}
+                        onChange={(event) => {
+                          const next = [...members]
+                          next[index] = { ...member, studentId: event.target.value }
+                          onMembersChange(key, next)
+                        }}
+                      />
+                      <input
+                        aria-label={`成員 ${index + 1} 姓名`}
+                        className="h-9 w-full rounded-lg border bg-background px-3 text-sm"
+                        placeholder="姓名"
+                        value={member.name}
+                        onChange={(event) => {
+                          const next = [...members]
+                          next[index] = { ...member, name: event.target.value }
+                          onMembersChange(key, next)
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )
+          })}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>返回修改</Button>
+          <Button onClick={submit} disabled={selected.length === 0}>送出登記</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 function Step({
   n,
   title,
