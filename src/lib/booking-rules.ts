@@ -107,7 +107,11 @@ export function getVenue(id: VenueId): Venue {
   return venue
 }
 
-export function courtLabel(court: number): string {\n  return String.fromCharCode(64 + court)\n}\n\nexport function courtGroup(venueId: VenueId, court: number): LotteryGroup {
+export function courtLabel(court: number): string {
+  return String.fromCharCode(64 + court)
+}
+
+export function courtGroup(venueId: VenueId, court: number): LotteryGroup {
   const c = getVenue(venueId).courts.find((x) => x.number === court)
   if (!c) throw new Error(`Unknown court ${venueId}#${court}`)
   return c.group
