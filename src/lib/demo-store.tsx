@@ -10,6 +10,7 @@ import {
   slotKey,
   poolCourts,
   poolSlotKey,
+  findClosure,
   type Clock,
   type Closure,
   type SlotRef,
@@ -79,7 +80,7 @@ function isActive(registration: Registration) {
   )
 }
 
-function drawDueRegistrations(registrations: Registration[], now: Clock): Registration[] {
+function drawDueRegistrations(registrations: Registration[], now: Clock, closures: Closure[]): Registration[] {
   const due = new Map<string, Registration[]>()
   for (const registration of registrations) {
     if (registration.status !== 'pending') continue
@@ -93,7 +94,7 @@ function drawDueRegistrations(registrations: Registration[], now: Clock): Regist
   for (const entries of due.values()) {
     const first = entries[0]
     const group = courtGroup(first.slot.venueId, first.slot.court)
-    const availableCourts = poolCourts(first.slot.venueId, group)
+    const availableCourts = poolCourts(first.slot.venueId, group).filter((court) => !findClosure(closures, { ...first.slot, court }))
     const shuffled = [...entries].sort(() => Math.random() - 0.5)
     const winners = shuffled.slice(0, availableCourts.length)
     const assigned = new Map(winners.map((entry, index) => [entry.id, availableCourts[index]]))
@@ -176,8 +177,8 @@ export function DemoStoreProvider({
 
   React.useEffect(() => {
     if (!now || !hydrated) return
-    setAllRegistrations((previous) => drawDueRegistrations(previous, now))
-  }, [now, hydrated])
+    setAllRegistrations((previous) => drawDueRegistrations(previous, now, closures))
+  }, [now, hydrated, closures])
 
   React.useEffect(() => {
     if (!hydrated) return
