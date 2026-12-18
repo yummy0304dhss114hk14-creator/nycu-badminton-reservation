@@ -1,8 +1,10 @@
+
 import * as React from 'react'
 
 import {
   taipeiNow,
   validateRegistration,
+  slotKey,
   type Clock,
   type Closure,
   type SlotRef,
@@ -13,17 +15,14 @@ import {
   buildDemoClosures,
   buildDemoRegistrations,
   type DemoUser,
+  type GroupMember,
   type Registration,
 } from './fixtures'
 
-/**
- * Demo-mode session store.
- *
- * Holds the signed-in demo account, registrations and closures in React
- * state for this browser tab only. The database/API milestone replaces
- * these actions with server calls (see PLAN.md); components only use the
- * hook below, so the swap stays local to this file.
- */
+const STORAGE_KEY = 'nycu-badminton-demo-v2'
+
+type MembersBySlot = Record<string, GroupMember[]>
+
 interface DemoStore {
   now: Clock | null
   user: DemoUser | null
@@ -34,84 +33,325 @@ interface DemoStore {
   logout: () => void
   loginAdmin: () => void
   logoutAdmin: () => void
-  submitRegistration: (slots: SlotRef[]) => ValidationResult
+  submitRegistration: (
+    slots: SlotRef[],
+    membersBySlot?: MembersBySlot,
+  ) => ValidationResult
   cancelRegistration: (id: string) => void
   retryEmail: (id: string) => void
   saveClosure: (closure: Closure) => void
   deleteClosure: (id: string) => void
 }
 
+interface PersistedData {
+  registrations: Registration[]
+  closures: Closure[]
+  userId: string | null
+}
+
 const Ctx = React.createContext<DemoStore | null>(null)
 
-export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
+function getMembers(registration: Registration): GroupMember[] {
+  if (registration.members?.length) return registration.members
+
+  const owner = DEMO_STUDENTS.find(
+    (student) => student.id === registration.userId,
+  )
+
+  return owner
+    ? [{ studentId: owner.studentId, name: owner.name }]
+    : []
+}
+
+function isActive(registration: Registration) {
+  return registration.status === 'pending' || registration.status === 'won'
+}
+
+function sameDate(a: SlotRef, b: SlotRef) {
+  return a.date === b.date
+}
+
+function violatesMemberGap(a: SlotRef, b: SlotRef) {
+  return sameDate(a, b) && Math.abs(a.hour - b.hour) < 2
+}
+
+export function DemoStoreProvider({
+  children,
+}: {
+  children: React.ReactNode
+}) {
   const [now, setNow] = React.useState<Clock | null>(null)
   const [user, setUser] = React.useState<DemoUser | null>(null)
   const [isAdmin, setIsAdmin] = React.useState(false)
-  const [byUser, setByUser] = React.useState<Record<string, Registration[]>>({})
+  const [allRegistrations, setAllRegistrations] = React.useState<
+    Registration[]
+  >([])
   const [closures, setClosures] = React.useState<Closure[]>([])
+  const [hydrated, setHydrated] = React.useState(false)
 
-  // Clock is read on the client only (avoids SSR hydration mismatch).
+  // Load saved data after mounting in the browser.
   React.useEffect(() => {
     const first = taipeiNow()
     setNow(first)
-    setClosures(buildDemoClosures(first.date))
-    const t = window.setInterval(() => setNow(taipeiNow()), 30_000)
-    return () => window.clearInterval(t)
+
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY)
+
+      if (saved) {
+        const data = JSON.parse(saved) as PersistedData
+
+        setAllRegistrations(
+          Array.isArray(data.registrations) ? data.registrations : [],
+        )
+        setClosures(
+          Array.isArray(data.closures)
+            ? data.closures
+            : buildDemoClosures(first.date),
+        )
+
+        const savedUser = DEMO_STUDENTS.find(
+          (student) => student.id === data.userId,
+        )
+        if (savedUser) setUser(savedUser)
+      } else {
+        setClosures(buildDemoClosures(first.date))
+      }
+    } catch {
+      setClosures(buildDemoClosures(first.date))
+    }
+
+    setHydrated(true)
+
+    const timer = window.setInterval(() => setNow(taipeiNow()), 30_000)
+    return () => window.clearInterval(timer)
   }, [])
 
-  const registrations = React.useMemo(
-    () => (user ? (byUser[user.id] ?? []) : []),
-    [byUser, user],
-  )
+  // Persist registrations, closures and the demo login session.
+  React.useEffect(() => {
+    if (!hydrated) return
+
+    const data: PersistedData = {
+      registrations: allRegistrations,
+      closures,
+      userId: user?.id ?? null,
+    }
+
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    } catch {
+      // The app remains usable if browser storage is unavailable.
+    }
+  }, [hydrated, allRegistrations, closures, user])
+
+  // Show records created by the current account or involving the current
+  // student's ID as a group member.
+  const registrations = React.useMemo(() => {
+    if (!user) return []
+
+    return allRegistrations.filter(
+      (registration) =>
+        registration.userId === user.id ||
+        getMembers(registration).some(
+          (member) => member.studentId === user.studentId,
+        ),
+    )
+  }, [allRegistrations, user])
 
   const loginAs = React.useCallback(
     (userId: string) => {
-      const u = DEMO_STUDENTS.find((s) => s.id === userId)
-      if (!u) return
-      setUser(u)
-      setByUser((prev) =>
-        prev[u.id] || !now
-          ? prev
-          : { ...prev, [u.id]: buildDemoRegistrations(now, u.id) },
+      const selectedUser = DEMO_STUDENTS.find(
+        (student) => student.id === userId,
       )
+      if (!selectedUser) return
+
+      setUser(selectedUser)
+
+      if (!now) return
+
+      setAllRegistrations((previous) => {
+        const alreadySeeded = previous.some(
+          (registration) => registration.userId === selectedUser.id,
+        )
+
+        if (alreadySeeded) return previous
+
+        return [
+          ...buildDemoRegistrations(now, selectedUser.id),
+          ...previous,
+        ]
+      })
     },
     [now],
   )
 
   const submitRegistration = React.useCallback(
-    (slots: SlotRef[]): ValidationResult => {
-      if (!user || !now)
+    (
+      slots: SlotRef[],
+      membersBySlot?: MembersBySlot,
+    ): ValidationResult => {
+      if (!user || !now) {
         return { ok: false, errors: ['請先登入後再送出登記。'] }
-      const existing = registrations
-        .filter((r) => r.status === 'pending' || r.status === 'won')
-        .map((r) => r.slot)
-      // Same validation the registration API will run server-side.
-      const result = validateRegistration({ selected: slots, existing, closures, now })
-      if (!result.ok) return result
-      const stamp = `${now.date} ${String(Math.floor(now.minutes / 60)).padStart(2, '0')}:${String(now.minutes % 60).padStart(2, '0')}`
-      const created: Registration[] = slots.map((slot, i) => ({
-        id: `r-${user.id}-${Date.now()}-${i}`,
+      }
+
+      if (!slots.length) {
+        return { ok: false, errors: ['請至少選擇一個時段。'] }
+      }
+
+      const activeRegistrations = allRegistrations.filter(isActive)
+
+      // Check booking windows, closures and rules within this submission.
+      const baseResult = validateRegistration({
+        selected: slots,
+        existing: [],
+        closures,
+        now,
+      })
+
+      if (!baseResult.ok) return baseResult
+
+      // A court and time slot can only have one active group registration.
+      const occupiedKeys = new Set(
+        activeRegistrations.map((registration) =>
+          slotKey(registration.slot),
+        ),
+      )
+
+      const occupiedErrors = slots
+        .filter((slot) => occupiedKeys.has(slotKey(slot)))
+        .map(() => '部分時段已經有其他團體登記，請重新選擇。')
+
+      if (occupiedErrors.length) {
+        return { ok: false, errors: [...new Set(occupiedErrors)] }
+      }
+
+      // Each slot has its own member list.
+      const entries = slots.map((slot) => {
+        const members = membersBySlot?.[slotKey(slot)] ?? [
+          { studentId: user.studentId, name: user.name },
+        ]
+
+        return { slot, members }
+      })
+
+      const memberErrors: string[] = []
+
+      for (const entry of entries) {
+        const ids = entry.members.map((member) => member.studentId.trim())
+
+        if (ids.some((id) => !id)) {
+          memberErrors.push('團體成員的學號不可空白。')
+        }
+
+        if (entry.members.some((member) => !member.name.trim())) {
+          memberErrors.push('團體成員的姓名不可空白。')
+        }
+
+        if (new Set(ids).size !== ids.length) {
+          memberErrors.push('同一團體不可重複填寫相同學號。')
+        }
+
+        if (
+          membersBySlot &&
+          ![2, 4, 6].includes(entry.members.length)
+        ) {
+          memberErrors.push('每筆團體預約必須有 2、4 或 6 位成員。')
+        }
+      }
+
+      // Check every member across all active registrations and all venues.
+      for (const entry of entries) {
+        for (const member of entry.members) {
+          const studentId = member.studentId.trim()
+          if (!studentId) continue
+
+          const previousSlots = activeRegistrations
+            .filter((registration) =>
+              getMembers(registration).some(
+                (existingMember) =>
+                  existingMember.studentId === studentId,
+              ),
+            )
+            .map((registration) => registration.slot)
+
+          const otherSelectedSlots = entries
+            .filter((other) =>
+              other.members.some(
+                (otherMember) =>
+                  otherMember.studentId.trim() === studentId,
+              ),
+            )
+            .map((other) => other.slot)
+
+          const existingSameDayCount = previousSlots.filter(
+            (slot) => slot.date === entry.slot.date,
+          ).length
+
+          const selectedSameDayCount = otherSelectedSlots.filter(
+            (slot) => slot.date === entry.slot.date,
+          ).length
+
+          if (existingSameDayCount + selectedSameDayCount > 5) {
+            memberErrors.push(
+              `成員 ${studentId} 當日的預約登記不可超過 5 筆。`,
+            )
+          }
+
+          const hasGapConflict = [
+            ...previousSlots,
+            ...otherSelectedSlots.filter(
+              (slot) => slotKey(slot) !== slotKey(entry.slot),
+            ),
+          ].some((slot) => violatesMemberGap(slot, entry.slot))
+
+          if (hasGapConflict) {
+            memberErrors.push(
+              `成員 ${studentId} 的預約時段必須至少間隔一個完整時段。`,
+            )
+          }
+        }
+      }
+
+      if (memberErrors.length) {
+        return {
+          ok: false,
+          errors: [...new Set(memberErrors)],
+        }
+      }
+
+      const stamp = `${now.date} ${String(
+        Math.floor(now.minutes / 60),
+      ).padStart(2, '0')}:${String(now.minutes % 60).padStart(2, '0')}`
+
+      const created: Registration[] = entries.map((entry, index) => ({
+        id: `r-${user.id}-${Date.now()}-${index}`,
         userId: user.id,
-        slot,
+        slot: entry.slot,
+        members: entry.members.map((member) => ({
+          studentId: member.studentId.trim(),
+          name: member.name.trim(),
+        })),
         status: 'pending',
         createdAt: stamp,
       }))
-      setByUser((prev) => ({
-        ...prev,
-        [user.id]: [...created, ...(prev[user.id] ?? [])],
-      }))
-      return result
+
+      setAllRegistrations((previous) => [...created, ...previous])
+
+      return { ok: true, errors: [] }
     },
-    [user, now, registrations, closures],
+    [user, now, allRegistrations, closures],
   )
 
   const updateMine = React.useCallback(
-    (id: string, patch: (r: Registration) => Registration) => {
+    (id: string, patch: (registration: Registration) => Registration) => {
       if (!user) return
-      setByUser((prev) => ({
-        ...prev,
-        [user.id]: (prev[user.id] ?? []).map((r) => (r.id === id ? patch(r) : r)),
-      }))
+
+      setAllRegistrations((previous) =>
+        previous.map((registration) =>
+          registration.id === id && registration.userId === user.id
+            ? patch(registration)
+            : registration,
+        ),
+      )
     },
     [user],
   )
@@ -128,23 +368,41 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
     logoutAdmin: () => setIsAdmin(false),
     submitRegistration,
     cancelRegistration: (id) =>
-      updateMine(id, (r) => (r.status === 'pending' ? { ...r, status: 'cancelled' } : r)),
-    retryEmail: (id) =>
-      updateMine(id, (r) => ({ ...r, emailStatus: 'queued', emailError: undefined })),
-    saveClosure: (closure) =>
-      setClosures((prev) =>
-        prev.some((c) => c.id === closure.id)
-          ? prev.map((c) => (c.id === closure.id ? closure : c))
-          : [closure, ...prev],
+      updateMine(id, (registration) =>
+        registration.status === 'pending'
+          ? { ...registration, status: 'cancelled' }
+          : registration,
       ),
-    deleteClosure: (id) => setClosures((prev) => prev.filter((c) => c.id !== id)),
+    retryEmail: (id) =>
+      updateMine(id, (registration) => ({
+        ...registration,
+        emailStatus: 'queued',
+        emailError: undefined,
+      })),
+    saveClosure: (closure) =>
+      setClosures((previous) =>
+        previous.some((item) => item.id === closure.id)
+          ? previous.map((item) =>
+              item.id === closure.id ? closure : item,
+            )
+          : [closure, ...previous],
+      ),
+    deleteClosure: (id) =>
+      setClosures((previous) =>
+        previous.filter((closure) => closure.id !== id),
+      ),
   }
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
 export function useDemoStore(): DemoStore {
-  const ctx = React.useContext(Ctx)
-  if (!ctx) throw new Error('useDemoStore must be used inside DemoStoreProvider')
-  return ctx
+  const context = React.useContext(Ctx)
+
+  if (!context) {
+    throw new Error('useDemoStore must be used inside DemoStoreProvider')
+  }
+
+  return context
 }
+
