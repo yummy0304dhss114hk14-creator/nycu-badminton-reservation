@@ -8,7 +8,7 @@ import { GA_MEASUREMENT_ID, gaBootstrapScript } from '@/lib/analytics'
 
 import '../styles.css'
 
-const siteName = 'NYCU BADMINTON｜交大羽球場線上預約系統'
+const siteName = 'NYCU BADMINTON'
 const siteDescription =
   '國立陽明交通大學羽球場線上預約系統：綜合球館與東區羽球場的抽籤登記、預約紀錄與中籤通知。'
 
@@ -60,12 +60,12 @@ export const Route = createRootRoute({
       {
         rel: 'icon',
         type: 'image/svg+xml',
-        href: '/favicon.svg',
+        href: '/nycu-badminton-reservation/favicon.svg',
       },
       {
         rel: 'icon',
         sizes: '32x32',
-        href: '/favicon.ico',
+        href: '/nycu-badminton-reservation/favicon.ico',
       },
     ],
     // GA4 is only loaded when VITE_GA_MEASUREMENT_ID is configured.
