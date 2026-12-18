@@ -15,15 +15,15 @@ export function SectionHeading({
   description?: string
 }) {
   return (
-    <div className="mb-10 max-w-reading">
+    <div className="mb-6 max-w-reading sm:mb-10">
       {eyebrow && (
         <p className="font-display text-sm font-bold tracking-[0.3em] text-primary/70 uppercase">
           {eyebrow}
         </p>
       )}
-      <h2 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">{title}</h2>
+      <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl md:text-4xl">{title}</h2>
       {description && (
-        <p className="mt-3 leading-relaxed text-muted-foreground">{description}</p>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">{description}</p>
       )}
     </div>
   )
@@ -31,7 +31,7 @@ export function SectionHeading({
 
 export function RulesSection() {
   return (
-    <section id="rules" className="mx-auto max-w-content px-4 pt-24 sm:px-6">
+    <section id="rules" className="mx-auto max-w-content px-3 pt-16 sm:px-6 sm:pt-24">
       <SectionHeading eyebrow="Booking Rules" title="正式預約規則" description={RULES_PREAMBLE} />
 
       <div className="grid gap-8 lg:grid-cols-[220px_1fr]">
@@ -105,7 +105,7 @@ function GroupTable() {
   ] as const
   return (
     <>
-      <div className="mt-6 grid gap-3 sm:hidden">
+      <div className="mt-5 grid gap-3 md:hidden">
         {rows.map(([name, total, adv, same]) => (
           <div key={name} className="rounded-xl border bg-background p-3">
             <p className="font-semibold">{name}</p>
@@ -126,7 +126,7 @@ function GroupTable() {
           </div>
         ))}
       </div>
-      <div className="mt-6 hidden overflow-x-auto rounded-2xl border sm:block">
+      <div className="mt-6 hidden overflow-x-auto rounded-2xl border md:block">
         <table className="w-full min-w-[480px] text-sm">
           <thead className="bg-secondary text-secondary-foreground">
             <tr>
