@@ -251,6 +251,7 @@ export type ClosureReason =
   | 'pe-class'
   | 'varsity'
   | 'alumni'
+  | 'corporate'
   | 'maintenance'
   | 'event'
   | 'other'
@@ -259,6 +260,7 @@ export const CLOSURE_REASON_LABEL: Record<ClosureReason, string> = {
   'pe-class': '體育課',
   varsity: '校隊練習',
   alumni: '校友長期預約',
+  corporate: '企業長期借用',
   maintenance: '場地維護',
   event: '學校活動',
   other: '其他特殊用途',
