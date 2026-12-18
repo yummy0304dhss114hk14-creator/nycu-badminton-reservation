@@ -116,12 +116,12 @@ function AdminPage() {
               <p className="text-sm text-muted-foreground">登入身分：{DEMO_ADMIN.name}</p>
             </div>
             <Tabs value={tab} onValueChange={setTab}>
-              <TabsList className="mb-6 grid h-auto w-full grid-cols-2 gap-1 rounded-2xl bg-card p-1.5 shadow-sm sm:flex sm:w-auto sm:flex-wrap sm:justify-start">
+              <TabsList className="mb-6 grid h-auto w-full grid-cols-2 gap-2 rounded-2xl bg-card p-2 shadow-sm sm:flex sm:w-auto sm:flex-wrap sm:justify-start sm:gap-1">
                 {TABS.map((t) => (
                   <TabsTrigger
                     key={t.id}
                     value={t.id}
-                    className="h-auto min-w-0 whitespace-normal rounded-xl px-2 py-2 text-xs leading-snug sm:gap-1.5 sm:px-4 sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                    className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 whitespace-normal break-keep rounded-xl px-2 py-2 text-center text-[13px] leading-tight sm:min-h-10 sm:flex-row sm:gap-1.5 sm:px-4 sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                   >
                     <t.icon className="size-4" /> {t.label}
                   </TabsTrigger>
