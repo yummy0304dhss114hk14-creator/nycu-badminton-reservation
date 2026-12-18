@@ -32,16 +32,16 @@ export const Route = createFileRoute('/admin')({
 })
 
 const TABS = [
+  { id: 'roster', label: '名單與計點', icon: Users },
   { id: 'overview', label: '管理員首頁', icon: LayoutDashboard },
   { id: 'venues', label: '場地管理', icon: MapPinned },
-  { id: 'closures', label: '封場管理', icon: CalendarOff },
+  { id: 'closures', label: '封場／長期借用', icon: CalendarOff },
   { id: 'lottery', label: '抽籤管理', icon: Shuffle },
-  { id: 'roster', label: '名單與計點', icon: Users },
 ] as const
 
 function AdminPage() {
   const { isAdmin, logoutAdmin, now } = useDemoStore()
-  const [tab, setTab] = React.useState<string>('overview')
+  const [tab, setTab] = React.useState<string>('roster')
 
   React.useEffect(() => {
     if (isAdmin) track('admin_view', { tab })
