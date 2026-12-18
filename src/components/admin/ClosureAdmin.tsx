@@ -113,7 +113,7 @@ export function ClosureAdmin() {
               {list.map((c) => (
                 <tr key={c.id} className="border-t">
                   <td className="px-4 py-3 font-medium">{getVenue(c.venueId).name}</td>
-                  <td className="px-4 py-3">{c.courts.length ? `第 ${c.courts.join('、')} 面` : '全部球場'}</td>
+                  <td className="px-4 py-3">{c.courts.length ? `${c.courts.map(courtLabel).join('、')} 面` : '全部球場'}</td>
                   <td className="px-4 py-3">
                     <span className="flex items-center gap-1.5">
                       {c.repeat === 'weekly' && <Repeat className="size-3.5 text-primary" aria-label="每週重複" />}
@@ -297,7 +297,7 @@ function ClosureDialog({
                       on ? 'border-primary bg-primary/10 font-semibold text-primary' : 'hover:bg-muted',
                     )}
                   >
-                    第 {ct.number} 面
+                    {courtLabel(ct.number)} 面
                   </button>
                 )
               })}
