@@ -28,6 +28,7 @@ import {
   GROUP_LABEL,
   VENUES,
   courtGroup,
+  courtLabel,
   dateLabel,
   getVenue,
   lotteryLabel,
@@ -374,7 +375,7 @@ function RecordRow({
           </p>
 
           <p className="text-sm text-muted-foreground">
-            {getVenue(r.slot.venueId).name}・第 {r.slot.court} 面
+            {getVenue(r.slot.venueId).name}・第 {courtLabel(r.slot.court)} 面
           </p>
         </div>
       </div>
