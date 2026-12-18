@@ -223,6 +223,7 @@ export interface LotteryRound {
   winner?: string
   excluded: number
   emailStatus?: EmailStatus
+  entries?: Registration[]
 }
 
 export function buildLotteryRounds(
