@@ -1,4 +1,5 @@
-/** Serve a local image through the Netlify Image CDN at a given width. */
-export function cdn(src: string, width: number): string {
-  return `/.netlify/images?url=${encodeURIComponent(src)}&w=${width}&fm=webp&q=78`
+/** Resolve local public images using Vite's deployment base path. */
+export function cdn(src: string, _width: number): string {
+  const path = src.replace(/^\/+/, '')
+  return `${import.meta.env.BASE_URL}${path}`
 }
