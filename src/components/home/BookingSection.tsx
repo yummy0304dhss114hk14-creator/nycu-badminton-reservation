@@ -313,7 +313,7 @@ export function BookingSection({
             {/* Step 4: slots */}
             <Step
               n={4}
-              title={`選擇時段・${venue.name} 第 ${activeCourt} 面`}
+              title={`選擇時段・${venue.name} ${courtLabel(activeCourt)} 面`}
               aside={
                 <span
                   className={cn(
@@ -913,7 +913,7 @@ function DayTimeline({
               key={h}
               title={
                 here
-                  ? `${hourLabel(h)} ${getVenue(here.venueId).name} 第 ${here.court} 面（${here.kind}）`
+                  ? `${hourLabel(h)} ${getVenue(here.venueId).name} ${courtLabel(here.court)} 面（${here.kind}）`
                   : near
                     ? `${hourLabel(h)} 需間隔，不可選擇`
                     : `${hourLabel(h)} 可選擇`
