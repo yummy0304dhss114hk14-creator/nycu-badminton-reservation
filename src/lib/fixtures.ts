@@ -35,6 +35,17 @@ export interface GroupMember {
 export type RegistrationStatus = 'pending' | 'won' | 'lost' | 'cancelled'
 export type EmailStatus = 'queued' | 'sent' | 'failed'
 
+export interface ViolationPoint {
+  id: string
+  studentId: string
+  name: string
+  date: string
+  reservationId: string
+  reason: string
+  admin: string
+  source: 'absence' | 'cancellation'
+}
+
 export interface Registration {
   id: string
   userId: string
