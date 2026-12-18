@@ -295,7 +295,7 @@ export function BookingSection({
                                   : 'border-transparent bg-card hover:border-primary/30',
                               )}
                             >
-                              第 {c.number} 面
+                              {courtLabel(c.number)} 面
                               {picked > 0 && (
                                 <span className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-warning text-[10px] text-white">
                                   {picked}
@@ -423,7 +423,7 @@ function ConfirmDialog({
             return (
               <section key={key} className="space-y-3 rounded-xl border p-4">
                 <div className="font-semibold">
-                  {getVenue(slot.venueId).name}・第 {slot.court} 面・{dateLabel(slot.date)}・{slotLabel(slot.hour)}
+                  {getVenue(slot.venueId).name}・{courtLabel(slot.court)} 面・{dateLabel(slot.date)}・{slotLabel(slot.hour)}
                 </div>
                 <label className="flex items-center gap-3 text-sm">
                   <span className="shrink-0">團體人數</span>
@@ -824,7 +824,7 @@ function SelectionPanel({
 
                     <span className="min-w-0 flex-1 text-xs">
                       <span className="block font-medium text-foreground">
-                        {getVenue(s.venueId).name} 第 {s.court} 面
+                        {getVenue(s.venueId).name} {courtLabel(s.court)} 面
                       </span>
                       <span className="text-muted-foreground">
                         {s.date !== date && `${dateLabel(s.date)}・`}
