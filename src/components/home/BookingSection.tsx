@@ -397,10 +397,15 @@ function ConfirmDialog({
   onMembersChange: (key: string, members: GroupMember[]) => void
   onDone: () => void
 }) {
-  const { submitRegistration } = useDemoStore()
+  const { submitRegistration, user } = useDemoStore()
+  const [email, setEmail] = React.useState(user?.email ?? '')
+
+  React.useEffect(() => {
+    if (user?.email) setEmail(user.email)
+  }, [user?.email])
 
   const submit = () => {
-    const result = submitRegistration(selected, membersBySlot)
+    const result = submitRegistration(selected, membersBySlot, email)
     if (!result.ok) {
       toast.error('登記資料有誤', { description: result.errors.join('；') })
       return
@@ -420,6 +425,20 @@ function ConfirmDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-5">
+          <section className="space-y-2 rounded-xl border bg-primary/[0.03] p-4">
+            <label htmlFor="registration-contact-email" className="text-sm font-semibold">中籤通知 Email <span className="text-destructive">*</span></label>
+            <input
+              id="registration-contact-email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="請填寫可收信的 Email"
+              className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
+            />
+            <p className="text-xs text-muted-foreground">抽籤結果將以此信箱作為通知對象；目前展示版尚未串接實際寄信服務。</p>
+          </section>
           {selected.map((slot) => {
             const key = slotKey(slot)
             const members = membersBySlot[key] ?? []
