@@ -71,7 +71,7 @@ export const VENUES: Venue[] = [
     enName: 'Multi-purpose Gymnasium',
     location: '光復校區・綜合球館 2F 羽球場',
     description:
-      '共 6 面球場，第 A–C 面為提前一天抽籤組，第 D–F 面為當天即時抽籤組。',
+      '共 6 個球場，A–C 場為提前一天抽籤組，D–F 場為當天即時抽籤組。',
     features: ['室內木地板', '6 面球場', '更衣淋浴', '夜間照明'],
     image: '/img/venue-gym.jpg',
     imageCredit: 'Shuhuif / Wikimedia Commons, CC BY-SA 4.0',
@@ -83,10 +83,10 @@ export const VENUES: Venue[] = [
     enName: 'East Badminton Courts',
     location: '光復校區・東區運動場旁',
     description:
-      '共 5 面球場，第 A–C 面為提前一天抽籤組，第 D–E 面為當天即時抽籤組。',
+      '共 5 個球場，A–C 場為提前一天抽籤組，D–E 場為當天即時抽籤組。',
     features: ['PU 場地', '5 面球場', '鄰近宿舍區', '夜間照明'],
-    image: '/img/venue-east.jpg',
-    imageCredit: 'Exploringlife / Wikimedia Commons, CC BY-SA 4.0',
+    image: 'https://peo.nycu.edu.tw/peo/ch/app/data/image?module=nycu0056&detailNo=1158622923850780672&init=N',
+    imageCredit: '國立陽明交通大學體育室官方照片',
     courts: makeCourts('east', 3, 2),
   },
 ]
@@ -248,7 +248,7 @@ export function slotKey(s: SlotRef): string {
 }
 
 export function describeSlot(s: SlotRef): string {
-  return `${getVenue(s.venueId).name} ${courtLabel(s.court)} 面 ${hourLabel(s.hour)}`
+  return `${getVenue(s.venueId).name} ${courtLabel(s.court)} 場 ${hourLabel(s.hour)}`
 }
 
 export type ClosureReason =
