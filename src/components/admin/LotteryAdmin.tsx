@@ -90,7 +90,7 @@ export function LotteryAdmin() {
 
       <Panel
         title="抽籤場次"
-        description="依場地、球場、日期及時段建立的抽籤資料。點選「參加者」查看登記名單與結果。"
+        description="依球館、抽籤組別、日期及時段建立抽籤池；中籤後由系統分配實際球場。點選「參加者」查看登記名單與結果。"
       >
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {[-1, 0, 1].map((o) => (
@@ -166,7 +166,7 @@ export function LotteryAdmin() {
                       <td className="px-4 py-2.5">
                         <span className="font-display text-base font-bold">{slotLabel(r.slot.hour)}</span>
                         <span className="block text-xs text-muted-foreground">
-                          {getVenue(r.slot.venueId).name} {courtLabel(r.slot.court)} 場
+                          {getVenue(r.slot.venueId).name}・抽籤後分配球場
                         </span>
                       </td>
                       <td className="px-4 py-2.5">
@@ -194,7 +194,7 @@ export function LotteryAdmin() {
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-2.5">{r.winner ?? '—'}</td>
+                      <td className="px-4 py-2.5">{r.entries?.filter((entry) => entry.status === 'won').map((entry) => `${entry.members?.[0]?.name ?? r.winner ?? '中籤者'}（${courtLabel(entry.slot.court)} 場）`).join('、') || r.winner || '—'}</td>
                       <td className="px-4 py-2.5">
                         {m ? (
                           <span className={cn('inline-flex items-center gap-1 text-xs font-medium', m.cls)}>
@@ -288,7 +288,7 @@ function ParticipantsDialog({ round, onClose }: { round: LotteryRound | null; on
       <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {getVenue(round.slot.venueId).name} {courtLabel(round.slot.court)} 場・{slotLabel(round.slot.hour)}
+            {getVenue(round.slot.venueId).name}・{slotLabel(round.slot.hour)}
           </DialogTitle>
           <DialogDescription>
             {dateLabel(round.slot.date)}（{weekdayLabel(round.slot.date)}）・{GROUP_LABEL[round.group]}・抽籤{' '}
