@@ -12,12 +12,30 @@ import { buildLotteryRounds, type LotteryRound } from '@/lib/fixtures'
 import { cn } from '@/lib/utils'
 
 export function useLotteryRounds(date: string): LotteryRound[] {
-  const { now, closures } = useDemoStore()
-  return React.useMemo(
-    () =>
-      now ? buildLotteryRounds(date, now, (s) => !!findClosure(closures, s)) : [],
-    [date, now, closures],
-  )
+  const { now, closures, allRegistrations } = useDemoStore()
+  return React.useMemo(() => {
+    if (!now) return []
+    const rounds = buildLotteryRounds(date, now, (s) => !!findClosure(closures, s))
+    return rounds.map((round) => {
+      const entries = allRegistrations.filter(
+        (registration) =>
+          registration.slot.date === date &&
+          slotKey(registration.slot) === round.key &&
+          registration.status !== 'cancelled',
+      )
+      if (entries.length === 0) return round
+      const winner = entries.find((entry) => entry.status === 'won')
+      const pending = entries.some((entry) => entry.status === 'pending')
+      return {
+        ...round,
+        applicants: entries.reduce((total, entry) => total + (entry.members?.length ?? 1), 0),
+        drawn: !pending,
+        winner: winner?.members?.[0]?.name,
+        emailStatus: winner?.emailStatus,
+        entries,
+      }
+    })
+  }, [date, now, closures, allRegistrations])
 }
 
 export function UsageGrid({ venue, date }: { venue: Venue; date: string }) {
