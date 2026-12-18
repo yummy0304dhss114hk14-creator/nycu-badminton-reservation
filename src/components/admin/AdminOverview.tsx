@@ -43,12 +43,12 @@ export function AdminOverview({ onNavigate }: { onNavigate: (tab: string) => voi
   )
 
   const kpis = [
-    { label: '場地總數', value: '11', unit: '面', sub: '2 個場地・提前 6／即時 5', icon: LandPlot },
+    { label: '場地總數', value: '11', unit: '個', sub: '2 個場地・提前 6／即時 5', icon: LandPlot },
     { label: '當日登記人數', value: applicants, unit: '人次', sub: `${rounds.length} 個開放場次`, icon: Users },
     { label: '抽籤完成數量', value: drawn.length, unit: '場次', sub: `共 ${rounds.length} 場次`, icon: CheckCircle2 },
     { label: '中籤人數', value: drawn.filter((r) => r.winner).length, unit: '人', sub: '每場次一位登記人', icon: Trophy },
     { label: '尚未抽籤場次', value: rounds.length - drawn.length, unit: '場次', sub: '即時組依開場前 30 分鐘', icon: Hourglass },
-    { label: '封場時段', value: closedSlots, unit: '面・時', sub: `${todaysClosures.length} 筆封場設定`, icon: CalendarOff },
+    { label: '封場時段', value: closedSlots, unit: '場・時', sub: `${todaysClosures.length} 筆封場設定`, icon: CalendarOff },
   ]
 
   return (
@@ -120,7 +120,7 @@ export function AdminOverview({ onNavigate }: { onNavigate: (tab: string) => voi
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {VENUES.find((v) => v.id === c.venueId)?.name}・
-                      {c.courts.length ? `${c.courts.map(courtLabel).join('、')} 面` : '全場'}・
+                      {c.courts.length ? `${c.courts.map(courtLabel).join('、)} 場` : '全場'}・
                       {String(c.startHour).padStart(2, '0')}:00–{String(c.endHour).padStart(2, '0')}:00
                     </p>
                   </li>
