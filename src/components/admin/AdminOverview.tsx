@@ -15,6 +15,7 @@ import {
   VENUES,
   addDays,
   dateLabel,
+  courtLabel,
   findClosure,
   weekdayLabel,
 } from '@/lib/booking-rules'
@@ -119,7 +120,7 @@ export function AdminOverview({ onNavigate }: { onNavigate: (tab: string) => voi
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {VENUES.find((v) => v.id === c.venueId)?.name}・
-                      {c.courts.length ? `第 ${c.courts.join('、')} 面` : '全場'}・
+                      {c.courts.length ? `${c.courts.map(courtLabel).join('、')} 面` : '全場'}・
                       {String(c.startHour).padStart(2, '0')}:00–{String(c.endHour).padStart(2, '0')}:00
                     </p>
                   </li>
