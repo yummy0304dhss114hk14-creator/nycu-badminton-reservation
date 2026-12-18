@@ -421,7 +421,7 @@ function ConfirmDialog({
                     />
                     <span>
                       <span className="block font-semibold">拆成兩組各 2 人分別抽籤</span>
-                      <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">前兩位與後兩位分成兩筆登記，各自抽籤；可能只有其中一組中籤。</span>
+                      <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">依名單順序前兩位為第一組、後兩位為第二組，分成兩筆登記各自抽籤；若只有一組中籤，成員可於現場協調是否合併使用。</span>
                     </span>
                   </label>
                 )}
