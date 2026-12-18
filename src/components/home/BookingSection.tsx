@@ -219,7 +219,7 @@ export function BookingSection({
                         active ? 'text-primary-foreground/75' : 'text-muted-foreground',
                       )}
                     >
-                      {v.courts.length} 面・提前組 {v.courts.filter((c) => c.group === 'advance').length}・即時組{' '}
+                      {v.courts.length} 個球場・提前組 {v.courts.filter((c) => c.group === 'advance').length}・即時組{' '}
                       {v.courts.filter((c) => c.group === 'sameday').length}
                     </span>
                   </span>
@@ -312,7 +312,7 @@ export function BookingSection({
             {/* Step 4: slots */}
             <Step
               n={4}
-              title={`選擇時段・${venue.name} ${courtLabel(activeCourt)} 面`}
+              title={`選擇時段・${venue.name} ${courtLabel(activeCourt)} 場`}
               aside={
                 <span
                   className={cn(
@@ -445,7 +445,7 @@ function ConfirmDialog({
             return (
               <section key={key} className="space-y-3 rounded-xl border p-4">
                 <div className="font-semibold">
-                  {getVenue(slot.venueId).name}・{courtLabel(slot.court)} 面・{dateLabel(slot.date)}・{slotLabel(slot.hour)}
+                  {getVenue(slot.venueId).name}・{courtLabel(slot.court)} 場・{dateLabel(slot.date)}・{slotLabel(slot.hour)}
                 </div>
                 <label className="flex items-center gap-3 text-sm">
                   <span className="shrink-0">團體人數</span>
@@ -997,7 +997,7 @@ function DayTimeline({
               key={h}
               title={
                 here
-                  ? `${hourLabel(h)} ${getVenue(here.venueId).name} ${courtLabel(here.court)} 面（${here.kind}）`
+                  ? `${hourLabel(h)} ${getVenue(here.venueId).name} ${courtLabel(here.court)} 場（${here.kind}）`
                   : near
                     ? `${hourLabel(h)} 需間隔，不可選擇`
                     : `${hourLabel(h)} 可選擇`
