@@ -398,7 +398,7 @@ function RecordRow({
           </p>
 
           <p className="text-sm text-muted-foreground">
-            {getVenue(r.slot.venueId).name}・{courtLabel(r.slot.court)} 場
+            {getVenue(r.slot.venueId).name}・{r.status === 'won' ? `${courtLabel(r.slot.court)} 場` : '中籤後分配球場'}
           </p>
         </div>
       </div>
