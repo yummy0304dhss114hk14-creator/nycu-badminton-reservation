@@ -294,7 +294,7 @@ export function BookingSection({
                                   : 'border-transparent bg-card hover:border-primary/30',
                               )}
                             >
-                              {courtLabel(c.number)} 面
+                              {courtLabel(c.number)} 場
                               {picked > 0 && (
                                 <span className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-warning text-[10px] text-white">
                                   {picked}
@@ -855,7 +855,7 @@ function SelectionPanel({
                       </span>
                       <span className="min-w-0 flex-1 text-xs">
                         <span className="block font-medium text-foreground">
-                          {getVenue(s.venueId).name} {courtLabel(s.court)} 面
+                          {getVenue(s.venueId).name} {courtLabel(s.court)} 場
                         </span>
                         <span className="text-muted-foreground">
                           {s.date !== date && `${dateLabel(s.date)}・`}
