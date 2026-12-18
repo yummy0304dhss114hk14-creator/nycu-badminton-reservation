@@ -10,15 +10,17 @@ export function SectionHeading({
   title,
   description,
 }: {
-  eyebrow: string
+  eyebrow?: string
   title: string
   description?: string
 }) {
   return (
     <div className="mb-10 max-w-reading">
-      <p className="font-display text-sm font-bold tracking-[0.3em] text-primary/70 uppercase">
-        {eyebrow}
-      </p>
+      {eyebrow && (
+        <p className="font-display text-sm font-bold tracking-[0.3em] text-primary/70 uppercase">
+          {eyebrow}
+        </p>
+      )}
       <h2 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">{title}</h2>
       {description && (
         <p className="mt-3 leading-relaxed text-muted-foreground">{description}</p>
