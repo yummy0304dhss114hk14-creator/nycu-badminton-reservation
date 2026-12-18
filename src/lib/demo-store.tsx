@@ -246,7 +246,7 @@ export function DemoStoreProvider({
         }
       }
 
-      // 每個時段各自使用一份成員名單。
+      // 每個時段各自使用一份成員名單；團體必須為 2、4 或 6 人。
       const entries = slots.map((slot) => {
         const members = membersBySlot?.[slotKey(slot)] ?? [
           {
