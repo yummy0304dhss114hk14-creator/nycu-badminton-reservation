@@ -51,12 +51,16 @@ import {
   type VenueId,
 } from '@/lib/booking-rules'
 import { useDemoStore } from '@/lib/demo-store'
-import { demoApplicantCount } from '@/lib/fixtures'
+import {
+  demoApplicantCount,
+  type GroupMember,
+} from '@/lib/fixtures'
 import { occupiedSlots, slotState, type SlotContext, type SlotStatus } from '@/lib/slot-state'
 import { cn } from '@/lib/utils'
 import { LoginDialog } from '@/components/site/LoginDialog'
 import { SectionHeading } from './RulesSection'
 
+type MembersBySlot = Record<string, GroupMember[]>
 export function BookingSection({
   venueId,
   onVenueChange,
@@ -69,11 +73,39 @@ export function BookingSection({
   const [date, setDate] = React.useState<string | null>(null)
   const [court, setCourt] = React.useState<Record<VenueId, number>>({ gym: 1, east: 1 })
   const [selected, setSelected] = React.useState<SlotRef[]>([])
+  const [membersBySlot, setMembersBySlot] = React.useState<MembersBySlot>({})
   const [confirmOpen, setConfirmOpen] = React.useState(false)
   const [loginOpen, setLoginOpen] = React.useState(false)
 
   // Default to tomorrow (advance group still open); today if only same-day is relevant.
   React.useEffect(() => {
+    // 每個新選取的時段，預設建立兩人名單。
+React.useEffect(() => {
+  if (!user) return
+
+  setMembersBySlot((prev) => {
+    const next = { ...prev }
+    const selectedKeys = new Set(selected.map(slotKey))
+
+    selected.forEach((slot) => {
+      const key = slotKey(slot)
+
+      if (!next[key]) {
+        next[key] = [
+          { studentId: user.studentId, name: user.name },
+          { studentId: '', name: '' },
+        ]
+      }
+    })
+
+    // 移除已取消選取時段的名單。
+    Object.keys(next).forEach((key) => {
+      if (!selectedKeys.has(key)) delete next[key]
+    })
+
+    return next
+  })
+}, [selected, user])
     if (now && !date) setDate(addDays(now.date, 1))
   }, [now, date])
 
@@ -284,11 +316,18 @@ export function BookingSection({
       </div>
 
       <ConfirmDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        selected={selected}
-        onDone={() => setSelected([])}
-      />
+  open={confirmOpen}
+  onOpenChange={setConfirmOpen}
+  selected={selected}
+  membersBySlot={membersBySlot}
+  onMembersChange={(key, members) =>
+    setMembersBySlot((prev) => ({ ...prev, [key]: members }))
+  }
+  onDone={() => {
+    setSelected([])
+    setMembersBySlot({})
+  }}
+/>
       <LoginDialog
         open={loginOpen}
         onOpenChange={setLoginOpen}
@@ -683,63 +722,149 @@ function DayTimeline({ occupied }: { occupied: Array<SlotRef & { kind: string }>
   )
 }
 
+
 function ConfirmDialog({
   open,
   onOpenChange,
   selected,
+  membersBySlot,
+  onMembersChange,
   onDone,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   selected: SlotRef[]
+  membersBySlot: MembersBySlot
+  onMembersChange: (key: string, members: GroupMember[]) => void
   onDone: () => void
 }) {
   const { user, now, registrations, closures, submitRegistration } = useDemoStore()
   const [submitting, setSubmitting] = React.useState(false)
+
   if (!user || !now) return null
 
   const existing = registrations
     .filter((r) => r.status === 'pending' || r.status === 'won')
     .map((r) => r.slot)
-  const result = validateRegistration({ selected, existing, closures, now })
+
+  const result = validateRegistration({
+    selected,
+    existing,
+    closures,
+    now,
+  })
+
   const sorted = [...selected].sort((a, b) =>
     a.date === b.date ? a.hour - b.hour : a.date < b.date ? -1 : 1,
   )
+
   const dates = [...new Set(sorted.map((s) => s.date))]
 
+  const memberErrors: string[] = []
+
+  sorted.forEach((slot) => {
+    const key = slotKey(slot)
+    const members = membersBySlot[key] ?? []
+
+    if (![2, 4, 6].includes(members.length)) {
+      memberErrors.push(`${dateLabel(slot.date)} ${hourLabel(slot.hour)}：每團必須有 2、4 或 6 位成員。`)
+      return
+    }
+
+    if (members.some((m) => !m.name.trim() || !m.studentId.trim())) {
+      memberErrors.push(`${dateLabel(slot.date)} ${hourLabel(slot.hour)}：請填寫所有成員的姓名與學號。`)
+    }
+
+    const ids = members.map((m) => m.studentId.trim())
+    if (new Set(ids).size !== ids.length) {
+      memberErrors.push(`${dateLabel(slot.date)} ${hourLabel(slot.hour)}：同一團體不可重複填寫學號。`)
+    }
+
+    if (!members.some((m) => m.studentId.trim() === user.studentId)) {
+      memberErrors.push(`${dateLabel(slot.date)} ${hourLabel(slot.hour)}：登記者本人必須列在團體名單中。`)
+    }
+  })
+
+  const updateMember = (
+    slot: SlotRef,
+    index: number,
+    field: keyof GroupMember,
+    value: string,
+  ) => {
+    const key = slotKey(slot)
+    const members = [...(membersBySlot[key] ?? [])]
+
+    members[index] = {
+      ...members[index],
+      [field]: value,
+    }
+
+    onMembersChange(key, members)
+  }
+
+  const changeGroupSize = (slot: SlotRef, size: number) => {
+    const key = slotKey(slot)
+    const current = [...(membersBySlot[key] ?? [])]
+
+    const next = Array.from({ length: size }, (_, index) => {
+      return current[index] ?? { studentId: '', name: '' }
+    })
+
+    // 登記者本人固定保留在名單中。
+    next[0] = {
+      studentId: user.studentId,
+      name: user.name,
+    }
+
+    onMembersChange(key, next)
+  }
+
   const submit = async () => {
+    if (memberErrors.length > 0 || !result.ok) return
+
     setSubmitting(true)
     await new Promise((r) => setTimeout(r, 650))
-    const res = submitRegistration(selected)
+
+    const res = submitRegistration(selected, membersBySlot)
+
     setSubmitting(false)
+
     if (!res.ok) {
       track('registration_blocked', { reasons: res.errors.length })
       toast.error('登記未送出', { description: res.errors[0] })
       return
     }
+
     track('submit_registration', { count: selected.length })
+
     toast.success(`已完成 ${selected.length} 個時段登記`, {
       description: '狀態：等待抽籤。抽籤結果將顯示於預約紀錄。',
       action: {
         label: '查看紀錄',
-        onClick: () => document.getElementById('records')?.scrollIntoView({ behavior: 'smooth' }),
+        onClick: () =>
+          document.getElementById('records')?.scrollIntoView({
+            behavior: 'smooth',
+          }),
       },
     })
+
     onDone()
     onOpenChange(false)
   }
 
   return (
     <Dialog open={open} onOpenChange={(o) => !submitting && onOpenChange(o)}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>確認登記內容</DialogTitle>
-          <DialogDescription>送出後即參加抽籤，每個時段獨立抽籤、不分志願序。</DialogDescription>
+          <DialogDescription>
+            每個時段分別設定團體成員，每團 2、4 或 6 人。各時段獨立抽籤、不分志願序。
+          </DialogDescription>
         </DialogHeader>
 
         <dl className="grid grid-cols-2 gap-3 rounded-2xl bg-secondary/60 p-4 text-sm">
           <div>
-            <dt className="text-xs text-muted-foreground">使用者帳號</dt>
+            <dt className="text-xs text-muted-foreground">登記帳號</dt>
             <dd className="font-semibold">
               {user.name}（{user.studentId}）
             </dd>
@@ -749,86 +874,133 @@ function ConfirmDialog({
             <dd className="truncate font-medium">{user.email}</dd>
           </div>
           <div className="col-span-2">
-            <dt className="text-xs text-muted-foreground">已選擇數量</dt>
-            <dd className="font-semibold">
-              {dates.map((d) => {
-                const n =
-                  sorted.filter((s) => s.date === d).length +
-                  existing.filter((e) => e.date === d).length
-                return (
-                  <span key={d} className="mr-3 inline-block">
-                    {dateLabel(d)}：{n} / {MAX_SLOTS_PER_DAY}
-                    {n > sorted.filter((s) => s.date === d).length && (
-                      <span className="text-xs font-normal text-muted-foreground">（含既有登記）</span>
-                    )}
-                  </span>
-                )
-              })}
-            </dd>
+            <dt className="text-xs text-muted-foreground">選擇時段</dt>
+            <dd className="font-semibold">{selected.length} 個獨立抽籤項目</dd>
           </div>
         </dl>
 
-        <div className="overflow-x-auto rounded-2xl border">
-          <table className="w-full min-w-[460px] text-sm">
-            <thead className="bg-muted text-xs text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 text-left font-medium">預約日期</th>
-                <th className="px-3 py-2 text-left font-medium">場地／球場</th>
-                <th className="px-3 py-2 text-left font-medium">時段</th>
-                <th className="px-3 py-2 text-left font-medium">抽籤類型／時間</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((s) => {
-                const g = courtGroup(s.venueId, s.court)
-                return (
-                  <tr key={slotKey(s)} className="border-t">
-                    <td className="px-3 py-2.5 whitespace-nowrap">
-                      {dateLabel(s.date)}
-                      <span className="ml-1 text-xs text-muted-foreground">{weekdayLabel(s.date)}</span>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      {getVenue(s.venueId).name}
-                      <span className="block text-xs text-muted-foreground">第 {s.court} 面球場</span>
-                    </td>
-                    <td className="px-3 py-2.5 font-display text-base font-bold whitespace-nowrap">
-                      {slotLabel(s.hour)}
-                    </td>
-                    <td className="px-3 py-2.5 text-xs">
-                      {GROUP_LABEL[g]}
-                      <span className="block text-muted-foreground">{lotteryLabel(s.date, s.hour, g)}</span>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+        <div className="space-y-5">
+          {sorted.map((slot) => {
+            const key = slotKey(slot)
+            const members = membersBySlot[key] ?? []
+            const group = courtGroup(slot.venueId, slot.court)
+
+            return (
+              <section key={key} className="overflow-hidden rounded-2xl border">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/70 px-4 py-3">
+                  <div>
+                    <p className="font-semibold">
+                      {dateLabel(slot.date)}・{getVenue(slot.venueId).name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      第 {slot.court} 面・{slotLabel(slot.hour)}・{GROUP_LABEL[group]}
+                    </p>
+                  </div>
+
+                  <select
+                    value={members.length}
+                    onChange={(e) => changeGroupSize(slot, Number(e.target.value))}
+                    className="rounded-lg border bg-background px-3 py-2 text-sm font-medium"
+                    aria-label={`${dateLabel(slot.date)} ${hourLabel(slot.hour)} 團體人數`}
+                  >
+                    <option value={2}>2 人團體</option>
+                    <option value={4}>4 人團體</option>
+                    <option value={6}>6 人團體</option>
+                  </select>
+                </div>
+
+                <div className="space-y-3 p-4">
+                  {members.map((member, index) => {
+                    const isOwner = index === 0
+
+                    return (
+                      <div
+                        key={`${key}-${index}`}
+                        className="grid gap-2 sm:grid-cols-[60px_1fr_1fr] sm:items-center"
+                      >
+                        <div className="flex items-center gap-2 text-sm font-semibold">
+                          <Users className="size-4 text-primary" />
+                          成員 {index + 1}
+                        </div>
+
+                        <input
+                          value={member.name}
+                          onChange={(e) =>
+                            updateMember(slot, index, 'name', e.target.value)
+                          }
+                          disabled={isOwner}
+                          placeholder="請輸入姓名"
+                          className="h-10 min-w-0 rounded-lg border bg-background px-3 text-sm disabled:bg-muted"
+                        />
+
+                        <input
+                          value={member.studentId}
+                          onChange={(e) =>
+                            updateMember(slot, index, 'studentId', e.target.value)
+                          }
+                          disabled={isOwner}
+                          placeholder="請輸入學號"
+                          className="h-10 min-w-0 rounded-lg border bg-background px-3 text-sm disabled:bg-muted"
+                        />
+
+                        {isOwner && (
+                          <p className="text-xs text-muted-foreground sm:col-start-2 sm:col-span-2">
+                            登記者本人，已自動帶入帳號資料。
+                          </p>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              </section>
+            )
+          })}
         </div>
 
         <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed">
           <p className="mb-1 font-semibold text-primary">使用間隔規則提醒</p>
-          同一人不得連續使用兩個時段，兩次使用之間至少空出一個完整時段；綜合球館與東區羽球場合併計算，已中籤時段亦納入判斷。
+          同一位成員不得登記連續時段，兩次使用之間至少空出一個完整時段。綜合球館與東區羽球場合併計算。
         </div>
 
-        {!result.ok && (
-          <div role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+        {(!result.ok || memberErrors.length > 0) && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm"
+          >
             <p className="mb-2 flex items-center gap-2 font-semibold text-destructive">
-              <AlertTriangle className="size-4" /> 無法送出，請先修正：
+              <AlertTriangle className="size-4" />
+              尚有資料需要修正：
             </p>
             <ul className="list-disc space-y-1 pl-5 text-foreground/80">
-              {result.errors.map((e) => (
-                <li key={e}>{e}</li>
+              {!result.ok &&
+                result.errors.map((error, index) => (
+                  <li key={`slot-${index}`}>{error}</li>
+                ))}
+              {memberErrors.map((error, index) => (
+                <li key={`member-${index}`}>{error}</li>
               ))}
             </ul>
           </div>
         )}
 
         <DialogFooter className="gap-2">
-          <Button variant="outline" disabled={submitting} onClick={() => onOpenChange(false)}>
+          <Button
+            variant="outline"
+            disabled={submitting}
+            onClick={() => onOpenChange(false)}
+          >
             返回修改
           </Button>
-          <Button disabled={!result.ok || submitting} onClick={submit}>
-            {submitting ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}
+
+          <Button
+            disabled={!result.ok || memberErrors.length > 0 || submitting}
+            onClick={submit}
+          >
+            {submitting ? (
+              <Loader2 className="animate-spin" />
+            ) : (
+              <CheckCircle2 />
+            )}
             {submitting ? '送出中…' : `送出 ${sorted.length} 個時段登記`}
           </Button>
         </DialogFooter>
@@ -836,6 +1008,7 @@ function ConfirmDialog({
     </Dialog>
   )
 }
+
 
 function BookingSkeleton() {
   return (
