@@ -108,7 +108,7 @@ export function getVenue(id: VenueId): Venue {
 }
 
 export function courtLabel(court: number): string {
-  return String.fromCharCode(64 + court)
+  return String(court)
 }
 
 export function courtGroup(venueId: VenueId, court: number): LotteryGroup {
