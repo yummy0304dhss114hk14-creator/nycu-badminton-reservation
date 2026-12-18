@@ -1,4 +1,4 @@
-import { ArrowDown, CalendarCheck2, Clock3, Sparkles } from 'lucide-react'
+import { ArrowDown, CalendarCheck2, Clock3 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { track } from '@/lib/analytics'
@@ -35,10 +35,6 @@ export function Hero() {
 
       <div className="mx-auto grid max-w-content items-end gap-10 px-4 pt-20 pb-16 sm:px-6 md:pt-28 md:pb-24 lg:grid-cols-[1.25fr_0.75fr]">
         <div className="text-white">
-          <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-medium tracking-[0.2em] backdrop-blur">
-            <Sparkles className="size-3.5 text-sky" aria-hidden />
-            NYCU BADMINTON
-          </p>
           <h1 className="text-4xl leading-tight font-black tracking-tight sm:text-5xl md:text-6xl">
             交大羽球場
             <br />
