@@ -71,7 +71,7 @@ export const VENUES: Venue[] = [
     enName: 'Multi-purpose Gymnasium',
     location: '光復校區・綜合球館 2F 羽球場',
     description:
-      '室內木質地板、挑高採光，適合雙打與系隊練習。共 6 面球場，第 1–3 面為提前一天抽籤組，第 4–6 面為當天即時抽籤組。',
+      '共 6 面球場，第 A–C 面為提前一天抽籤組，第 D–F 面為當天即時抽籤組。',
     features: ['室內木地板', '6 面球場', '更衣淋浴', '夜間照明'],
     image: '/img/venue-gym.jpg',
     imageCredit: 'Shuhuif / Wikimedia Commons, CC BY-SA 4.0',
@@ -83,7 +83,7 @@ export const VENUES: Venue[] = [
     enName: 'East Badminton Courts',
     location: '光復校區・東區運動場旁',
     description:
-      'PU 球場、動線便利，課後與晚間最熱門。共 5 面球場，第 1–3 面為提前一天抽籤組，第 4–5 面為當天即時抽籤組。',
+      '共 5 面球場，第 A–C 面為提前一天抽籤組，第 D–E 面為當天即時抽籤組。',
     features: ['PU 場地', '5 面球場', '鄰近宿舍區', '夜間照明'],
     image: '/img/venue-east.jpg',
     imageCredit: 'Exploringlife / Wikimedia Commons, CC BY-SA 4.0',
