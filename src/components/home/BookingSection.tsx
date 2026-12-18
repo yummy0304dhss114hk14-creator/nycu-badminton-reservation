@@ -34,7 +34,7 @@ import {
   MAX_SLOTS_PER_DAY,
   VENUES,
   addDays,
-  courtGroup,
+  poolCourtNumber,
   courtLabel,
   dateLabel,
   getVenue,
@@ -78,7 +78,6 @@ export function BookingSection({
   closures,
 } = store
   const [date, setDate] = React.useState<string | null>(null)
-  const [court, setCourt] = React.useState<Record<VenueId, number>>({ gym: 1, east: 1 })
   const [selected, setSelected] = React.useState<SlotRef[]>([])
   const [membersBySlot, setMembersBySlot] = React.useState<MembersBySlot>({})
   const [confirmOpen, setConfirmOpen] = React.useState(false)
@@ -145,8 +144,8 @@ export function BookingSection({
   }
 
   const venue = getVenue(venueId)
-  const activeCourt = court[venueId]
-  const group = courtGroup(venueId, activeCourt)
+  const group: LotteryGroup = date === now.date ? 'sameday' : 'advance'
+  const activeCourt = poolCourtNumber(venueId, group)
  const ctx: SlotContext = {
   now,
   selected,
@@ -166,7 +165,7 @@ export function BookingSection({
       setSelected((prev) => prev.filter((s) => slotKey(s) !== slotKey(slot)))
     } else {
       setSelected((prev) => [...prev, slot])
-      track('select_slot', { venue: slot.venueId, court: slot.court, hour: slot.hour })
+      track('select_slot', { venue: slot.venueId, hour: slot.hour, group })
     }
   }
 
@@ -186,7 +185,7 @@ export function BookingSection({
         <SectionHeading
           eyebrow="Reserve a court"
           title="預約場地"
-          description="選擇場地、日期與球場後點選時段。選取後相鄰時段會立即鎖定，並跨綜合球館與東區羽球場同步計算。"
+          description="選擇球館、日期與時段即可參加抽籤；中籤後由系統依抽籤組別分配實際球場。選取後相鄰時段會立即鎖定，並跨兩個球館同步計算。"
         />
 
         {/* Step 1: venue */}
@@ -254,65 +253,10 @@ export function BookingSection({
 
         <div className="mt-2 grid gap-6 lg:grid-cols-[1fr_340px]">
           <div>
-            {/* Step 3: court */}
-            <Step n={3} title="選擇球場">
-              <div className="grid gap-3 sm:grid-cols-2">
-                {(['advance', 'sameday'] as LotteryGroup[]).map((g) => (
-                  <div
-                    key={g}
-                    className={cn(
-                      'rounded-2xl border p-3',
-                      g === 'advance' ? 'bg-primary/[0.03]' : 'bg-sky/[0.06]',
-                    )}
-                  >
-                    <div className="mb-2 flex items-center justify-between gap-2 px-1">
-                      <span className="text-sm font-semibold">{GROUP_LABEL[g]}</span>
-                      <span className="text-[11px] text-muted-foreground">
-                        {g === 'advance' ? '使用日 00:00 抽籤' : '開場前 30 分鐘抽籤'}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {venue.courts
-                        .filter((c) => c.group === g)
-                        .map((c) => {
-                          const active = c.number === activeCourt
-                          const picked = selected.filter(
-                            (s) => s.venueId === venueId && s.court === c.number,
-                          ).length
-                          return (
-                            <button
-                              key={c.number}
-                              type="button"
-                              aria-pressed={active}
-                              onClick={() => setCourt((p) => ({ ...p, [venueId]: c.number }))}
-                              className={cn(
-                                'relative min-w-20 flex-1 rounded-xl border-2 px-3 py-2 text-sm font-semibold transition-colors motion-reduce:transition-none',
-                                active
-                                  ? g === 'advance'
-                                    ? 'border-primary bg-primary text-primary-foreground'
-                                    : 'border-[oklch(0.55_0.13_235)] bg-[oklch(0.55_0.13_235)] text-white'
-                                  : 'border-transparent bg-card hover:border-primary/30',
-                              )}
-                            >
-                              {courtLabel(c.number)} 場
-                              {picked > 0 && (
-                                <span className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-warning text-[10px] text-white">
-                                  {picked}
-                                </span>
-                              )}
-                            </button>
-                          )
-                        })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Step>
-
             {/* Step 4: slots */}
             <Step
               n={4}
-              title={`選擇時段・${venue.name} ${courtLabel(activeCourt)} 場`}
+              title={`選擇時段・${venue.name}`}
               aside={
                 <span
                   className={cn(
@@ -421,7 +365,7 @@ function ConfirmDialog({
         <DialogHeader>
           <DialogTitle>確認團體登記</DialogTitle>
           <DialogDescription>
-            每個時段請分別填寫 2、4 或 6 位成員。所有成員都會列入該筆預約名單。
+            每個時段請分別填寫 2、4 或 6 位成員。中籤後系統才會分配實際球場。
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-5">
@@ -445,7 +389,7 @@ function ConfirmDialog({
             return (
               <section key={key} className="space-y-3 rounded-xl border p-4">
                 <div className="font-semibold">
-                  {getVenue(slot.venueId).name}・{courtLabel(slot.court)} 場・{dateLabel(slot.date)}・{slotLabel(slot.hour)}
+                  {getVenue(slot.venueId).name}・{dateLabel(slot.date)}・{slotLabel(slot.hour)}
                 </div>
                 <label className="flex items-center gap-3 text-sm">
                   <span className="shrink-0">團體人數</span>
