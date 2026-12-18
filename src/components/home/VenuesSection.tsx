@@ -58,8 +58,8 @@ export function VenuesSection({ onPick }: { onPick: (id: VenueId) => void }) {
           >
             <div className="relative aspect-[16/9] overflow-hidden">
               <img
-                src={cdn(v.image, 900)}
-                alt={`${v.name}示意照片`}
+                src={v.image.startsWith('http') ? v.image : cdn(v.image, 900)}
+                alt={`${v.name}場地照片`}
                 loading="lazy"
                 className="size-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
               />
