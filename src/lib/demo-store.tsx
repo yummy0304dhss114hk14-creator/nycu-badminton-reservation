@@ -104,6 +104,13 @@ function drawDueRegistrations(registrations: Registration[], now: Clock): Regist
   })
 }
 
+function semesterStartDate(date: string) {
+  const [year, month] = date.split('-').map(Number)
+  if (month >= 8) return `${year}-08-01`
+  if (month <= 1) return `${year - 1}-08-01`
+  return `${year}-02-01`
+}
+
 function violatesMemberGap(a: SlotRef, b: SlotRef) {
   return a.date === b.date && Math.abs(a.hour - b.hour) < 2
 }
@@ -242,6 +249,20 @@ export function DemoStoreProvider({
         return {
           ok: false,
           errors: ['請先登入後再送出登記。'],
+        }
+      }
+
+      const semesterStart = semesterStartDate(now.date)
+      const ownerCancellationPoints = allRegistrations.filter(
+        (registration) =>
+          registration.userId === user.id &&
+          registration.cancellationPoint &&
+          (registration.cancelledAt ?? '') >= semesterStart,
+      ).length
+      if (ownerCancellationPoints >= 2) {
+        return {
+          ok: false,
+          errors: ['你本學期已累積 2 點違規紀錄，暫停本學期預約資格。'],
         }
       }
 
@@ -460,14 +481,21 @@ export function DemoStoreProvider({
     submitRegistration,
 
     cancelRegistration: (id) =>
-      updateMine(id, (registration) =>
-        registration.status === 'pending'
-          ? {
-              ...registration,
-              status: 'cancelled',
-            }
-          : registration,
-      ),
+      updateMine(id, (registration) => {
+        if (registration.status !== 'pending' && registration.status !== 'won') {
+          return registration
+        }
+        const wasWon = registration.status === 'won'
+        const stamp = now
+          ? `${now.date} ${String(Math.floor(now.minutes / 60)).padStart(2, '0')}:${String(now.minutes % 60).padStart(2, '0')}`
+          : new Date().toISOString()
+        return {
+          ...registration,
+          status: 'cancelled',
+          cancelledAt: stamp,
+          cancellationPoint: wasWon,
+        }
+      }),
 
     retryEmail: (id) =>
       updateMine(id, (registration) => ({
