@@ -69,7 +69,13 @@ export function BookingSection({
   onVenueChange: (id: VenueId) => void
 }) {
   const store = useDemoStore()
-  const { now, user, registrations, closures } = store
+  const {
+  now,
+  user,
+  registrations,
+  allRegistrations,
+  closures,
+} = store
   const [date, setDate] = React.useState<string | null>(null)
   const [court, setCourt] = React.useState<Record<VenueId, number>>({ gym: 1, east: 1 })
   const [selected, setSelected] = React.useState<SlotRef[]>([])
@@ -115,7 +121,14 @@ export function BookingSection({
   const venue = getVenue(venueId)
   const activeCourt = court[venueId]
   const group = courtGroup(venueId, activeCourt)
-  const ctx: SlotContext = { now, selected, registrations, closures }
+ const ctx: SlotContext = {
+  now,
+  selected,
+  registrations,
+  allRegistrations,
+  closures,
+  userStudentId: user?.studentId,
+}
 
   const toggle = (slot: SlotRef) => {
     const state = slotState(slot, ctx)
