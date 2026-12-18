@@ -85,7 +85,7 @@ export const VENUES: Venue[] = [
     description:
       '共 5 個球場，A–C 場為提前一天抽籤組，D–E 場為當天即時抽籤組。',
     features: ['PU 場地', '5 面球場', '鄰近宿舍區', '夜間照明'],
-    image: 'https://peo.nycu.edu.tw/peo/ch/app/data/image?module=nycu0056&detailNo=1158622923850780672&init=N',
+    image: '/nycu-badminton-reservation/img/venue-east.jpg',
     imageCredit: '國立陽明交通大學體育室官方照片',
     courts: makeCourts('east', 3, 2),
   },
