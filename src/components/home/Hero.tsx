@@ -68,7 +68,7 @@ export function Hero() {
 
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
           {[
-            { k: '開放球場', v: '11 面', d: '綜合球館 6・東區 5' },
+            { k: '開放球場', v: '11 個', d: '綜合球館 6・東區 5' },
             { k: '每日時段', v: '15 個', d: '08:00 – 23:00 每小時' },
             { k: '下一次即時抽籤', v: nextDraw, d: '場次開始前 30 分鐘', icon: true },
           ].map((s) => (
