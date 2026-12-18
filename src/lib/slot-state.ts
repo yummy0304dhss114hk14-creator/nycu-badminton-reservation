@@ -112,7 +112,7 @@ export function slotState(
 
   // 全站同一球場同一時段不可重複登記。
   const globallyOccupied = ctx.allRegistrations.some(
-    (r) => isActive(r) && slotKey(r.slot) === key,
+    (r) => r.status === 'won' && slotKey(r.slot) === key,
   )
 
   if (globallyOccupied) {
