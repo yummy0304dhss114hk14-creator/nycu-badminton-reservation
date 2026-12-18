@@ -2,6 +2,7 @@ import * as React from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   ArrowLeft,
+  ExternalLink,
   CalendarOff,
   FlaskConical,
   LayoutDashboard,
@@ -30,6 +31,14 @@ export const Route = createFileRoute('/admin')({
   head: () => ({ meta: [{ title: '管理員後台｜NYCU BADMINTON' }] }),
   component: AdminPage,
 })
+
+const TAB_DESCRIPTIONS: Record<string, string> = {
+  roster: '依場次檢視預約成員，勾選缺席者即可批次計點。',
+  overview: '掌握每日場地使用、抽籤進度與封場資訊。',
+  venues: '管理球場基本資料與各場地開放設定。',
+  closures: '設定封場、課程及長期借用時段，並註明原因。',
+  lottery: '查看各場次登記狀況並執行抽籤作業。',
+}
 
 const TABS = [
   { id: 'roster', label: '名單與計點', icon: Users },
@@ -64,6 +73,11 @@ function AdminPage() {
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <Button asChild variant="outline" className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
+              <a href="https://yummy0304dhss114hk14-creator.github.io/nycu-badminton-reservation/" target="_blank" rel="noreferrer">
+                <ExternalLink /> <span className="hidden sm:inline">開啟預約網站</span>
+              </a>
+            </Button>
             <Button asChild variant="ghost" className="text-white hover:bg-white/10 hover:text-white">
               <Link to="/">
                 <ArrowLeft /> <span className="hidden sm:inline">回學生端</span>
@@ -95,6 +109,7 @@ function AdminPage() {
                   Admin console
                 </p>
                 <h1 className="text-3xl font-black tracking-tight">羽球場管理後台</h1>
+                <p className="mt-1 text-sm text-muted-foreground">{TAB_DESCRIPTIONS[tab] ?? '管理羽球場預約與場地資訊。'}</p>
               </div>
               <p className="text-sm text-muted-foreground">登入身分：{DEMO_ADMIN.name}</p>
             </div>
