@@ -111,7 +111,7 @@ export function RosterAdmin() {
             {visibleRegistrations.map((r) => {
               const members = r.members ?? []
               const status = r.status === 'won' ? '中籤' : r.status === 'pending' ? '待抽籤' : r.status === 'lost' ? '未中籤' : '已取消'
-              const slotTitle = getVenue(r.slot.venueId).name + '・' + courtLabel(r.slot.court) + ' 面'
+              const slotTitle = getVenue(r.slot.venueId).name + '・' + courtLabel(r.slot.court) + ' 場'
               return (
                 <section key={r.id} className="overflow-hidden rounded-2xl border bg-card">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/40 px-4 py-3">
