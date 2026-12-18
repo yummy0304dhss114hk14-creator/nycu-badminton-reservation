@@ -121,12 +121,6 @@ function GroupTable() {
               <td className="px-4 py-3 text-right">{same} 面</td>
             </tr>
           ))}
-          <tr className="border-t bg-muted/60 font-semibold">
-            <td className="px-4 py-3">合計</td>
-            <td className="px-4 py-3 text-right">11 面</td>
-            <td className="px-4 py-3 text-right">6 面</td>
-            <td className="px-4 py-3 text-right">5 面</td>
-          </tr>
         </tbody>
       </table>
     </div>
