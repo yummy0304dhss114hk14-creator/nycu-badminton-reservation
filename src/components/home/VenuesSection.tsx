@@ -14,7 +14,7 @@ export function CourtStrip({ venue, size = 'md' }: { venue: Venue; size?: 'sm' |
       {venue.courts.map((c) => (
         <div
           key={c.number}
-          title={`${courtLabel(c.number)} 面・${GROUP_LABEL[c.group]}`}
+          title={`${courtLabel(c.number)} 場・${GROUP_LABEL[c.group]}`}
           className={cn(
             'relative flex flex-1 items-center justify-center rounded-md border-2 font-display font-bold',
             size === 'md' ? 'h-14 text-lg' : 'h-9 text-sm',
