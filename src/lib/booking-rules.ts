@@ -107,7 +107,7 @@ export function getVenue(id: VenueId): Venue {
   return venue
 }
 
-export function courtGroup(venueId: VenueId, court: number): LotteryGroup {
+export function courtLabel(court: number): string {\n  return String.fromCharCode(64 + court)\n}\n\nexport function courtGroup(venueId: VenueId, court: number): LotteryGroup {
   const c = getVenue(venueId).courts.find((x) => x.number === court)
   if (!c) throw new Error(`Unknown court ${venueId}#${court}`)
   return c.group
@@ -244,7 +244,7 @@ export function slotKey(s: SlotRef): string {
 }
 
 export function describeSlot(s: SlotRef): string {
-  return `${getVenue(s.venueId).name} 第 ${s.court} 面 ${hourLabel(s.hour)}`
+  return `${getVenue(s.venueId).name} ${courtLabel(s.court)} 面 ${hourLabel(s.hour)}`
 }
 
 export type ClosureReason =
