@@ -3,6 +3,9 @@ import * as React from 'react'
 
 import {
   taipeiNow,
+  courtGroup,
+  isBefore,
+  lotteryAt,
   validateRegistration,
   slotKey,
   type Clock,
@@ -39,6 +42,7 @@ interface DemoStore {
   submitRegistration: (
     slots: SlotRef[],
     membersBySlot?: MembersBySlot,
+    contactEmail?: string,
   ) => ValidationResult
   cancelRegistration: (id: string) => void
   retryEmail: (id: string) => void
@@ -71,6 +75,33 @@ function isActive(registration: Registration) {
     registration.status === 'pending' ||
     registration.status === 'won'
   )
+}
+
+function drawDueRegistrations(registrations: Registration[], now: Clock): Registration[] {
+  const due = new Map<string, Registration[]>()
+  for (const registration of registrations) {
+    if (registration.status !== 'pending') continue
+    const group = courtGroup(registration.slot.venueId, registration.slot.court)
+    if (isBefore(now, lotteryAt(registration.slot.date, registration.slot.hour, group))) continue
+    const key = slotKey(registration.slot)
+    due.set(key, [...(due.get(key) ?? []), registration])
+  }
+  if (due.size === 0) return registrations
+
+  const results = new Map<string, string>()
+  for (const [key, entries] of due) {
+    const winner = entries[Math.floor(Math.random() * entries.length)]
+    for (const entry of entries) results.set(entry.id, entry.id === winner.id ? 'won' : 'lost')
+  }
+  return registrations.map((registration) => {
+    const result = results.get(registration.id)
+    if (!result) return registration
+    return {
+      ...registration,
+      status: result as 'won' | 'lost',
+      emailStatus: result === 'won' ? 'queued' : registration.emailStatus,
+    }
+  })
 }
 
 function violatesMemberGap(a: SlotRef, b: SlotRef) {
@@ -129,11 +160,16 @@ export function DemoStoreProvider({
 
     const timer = window.setInterval(
       () => setNow(taipeiNow()),
-      30_000,
+      5_000,
     )
 
     return () => window.clearInterval(timer)
   }, [])
+
+  React.useEffect(() => {
+    if (!now || !hydrated) return
+    setAllRegistrations((previous) => drawDueRegistrations(previous, now))
+  }, [now, hydrated])
 
   React.useEffect(() => {
     if (!hydrated) return
@@ -200,12 +236,17 @@ export function DemoStoreProvider({
     (
       slots: SlotRef[],
       membersBySlot?: MembersBySlot,
+      contactEmail?: string,
     ): ValidationResult => {
       if (!user || !now) {
         return {
           ok: false,
           errors: ['請先登入後再送出登記。'],
         }
+      }
+
+      if (!contactEmail?.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(contactEmail.trim())) {
+        return { ok: false, errors: ['請填寫有效的 Email，作為中籤通知信箱。'] }
       }
 
       if (!slots.length) {
@@ -369,6 +410,7 @@ export function DemoStoreProvider({
             studentId: member.studentId.trim(),
             name: member.name.trim(),
           })),
+          contactEmail: contactEmail.trim(),
           status: 'pending',
           createdAt: stamp,
         }),
