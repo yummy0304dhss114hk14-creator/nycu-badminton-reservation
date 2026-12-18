@@ -102,7 +102,7 @@ const EMAIL_META: Record<
 type StatusFilter = 'all' | RegistrationStatus
 
 export function RecordsSection() {
-  const { user, registrations, cancelRegistration, retryEmail } = useDemoStore()
+  const { user, registrations, allRegistrations, cancelRegistration, retryEmail } = useDemoStore()
 
   const [loginOpen, setLoginOpen] = React.useState(false)
   const [status, setStatus] = React.useState<StatusFilter>('all')
@@ -124,6 +124,12 @@ export function RecordsSection() {
           ? 1
           : -1,
     )
+
+  const cancelledRegistrations = allRegistrations.filter((r) => r.status === 'cancelled')
+  const cancelledPeople = cancelledRegistrations.reduce(
+    (total, r) => total + (r.members?.length ?? 1),
+    0,
+  )
 
   const counts = {
     all: registrations.length,
@@ -169,6 +175,17 @@ export function RecordsSection() {
         </div>
       ) : (
         <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl border bg-card p-4">
+              <p className="text-2xl font-bold">{cancelledRegistrations.length}</p>
+              <p className="text-xs text-muted-foreground">取消預約筆數（全站）</p>
+            </div>
+            <div className="rounded-2xl border bg-card p-4">
+              <p className="text-2xl font-bold">{cancelledPeople}</p>
+              <p className="text-xs text-muted-foreground">取消涉及人數（全站）</p>
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {(['pending', 'won', 'lost', 'cancelled'] as const).map((k) => {
               const meta = STATUS_META[k]
@@ -299,10 +316,16 @@ export function RecordsSection() {
                   key={r.id}
                   r={r}
                   onCancel={() => {
+                    const wasWon = r.status === 'won'
+                    const warning = wasWon
+                      ? '這筆預約已中籤。取消後，該筆登記的建立者將記 1 點；本學期累積 2 點即暫停預約資格。確定取消嗎？'
+                      : '取消後將不再參加抽籤，確定取消嗎？'
+                    if (!window.confirm(warning)) return
                     cancelRegistration(r.id)
-
-                    toast.success('已取消登記', {
-                      description: `${dateLabel(r.slot.date)} ${slotLabel(r.slot.hour)} 不再參加抽籤，相鄰時段已重新開放計算。`,
+                    toast.success(wasWon ? '已取消中籤預約' : '已取消登記', {
+                      description: wasWon
+                        ? '該場地將釋出供現場抽籤遞補；本筆 1 點由預約登記者承擔。'
+                        : `${dateLabel(r.slot.date)} ${slotLabel(r.slot.hour)} 不再參加抽籤，相鄰時段已重新開放計算。`,
                     })
                   }}
                   onRetry={() => {
@@ -437,14 +460,14 @@ function RecordRow({
           {meta.label}
         </span>
 
-        {r.status === 'pending' && (
+        {(r.status === 'pending' || r.status === 'won') && (
           <Button
             variant="outline"
             size="sm"
             className="rounded-full"
             onClick={onCancel}
           >
-            取消登記
+            {r.status === 'won' ? '取消中籤預約' : '取消登記'}
           </Button>
         )}
 
