@@ -245,7 +245,7 @@ export function DemoStoreProvider({
         }
       }
 
-      if (!contactEmail?.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(contactEmail.trim())) {
+      if (!contactEmail?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
         return { ok: false, errors: ['請填寫有效的 Email，作為中籤通知信箱。'] }
       }
 
