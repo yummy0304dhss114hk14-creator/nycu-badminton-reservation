@@ -668,6 +668,11 @@ function SlotCard({
       >
         {state.label}
       </div>
+      {state.status === 'closed' && state.reason && (
+        <div className="mt-2 rounded-lg bg-destructive/10 px-2 py-1.5 text-[11px] leading-relaxed text-destructive">
+          {state.reason}
+        </div>
+      )}
       <div
         className={cn(
           'mt-1.5 flex items-center justify-between gap-1 text-[10px]',
