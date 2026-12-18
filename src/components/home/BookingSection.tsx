@@ -1,3 +1,578 @@
+import * as React from 'react'
+import {
+  AlertTriangle,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  Info,
+  Loader2,
+  Lock,
+  Send,
+  Trophy,
+  Users,
+  X,
+} from 'lucide-react'
+import { toast } from 'sonner'
+
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Progress } from '@/components/ui/progress'
+import { Skeleton } from '@/components/ui/skeleton'
+import { track } from '@/lib/analytics'
+import {
+  BOOKING_WINDOW_DAYS,
+  GROUP_LABEL,
+  GROUP_SHORT,
+  HOURS,
+  MAX_SLOTS_PER_DAY,
+  VENUES,
+  addDays,
+  courtGroup,
+  dateLabel,
+  getVenue,
+  hourLabel,
+  lotteryLabel,
+  minutesLabel,
+  lotteryAt,
+  slotKey,
+  slotLabel,
+  validateRegistration,
+  violatesGap,
+  weekdayLabel,
+  type LotteryGroup,
+  type SlotRef,
+  type VenueId,
+} from '@/lib/booking-rules'
+import { useDemoStore } from '@/lib/demo-store'
+import {
+  demoApplicantCount,
+  type GroupMember,
+} from '@/lib/fixtures'
+import { occupiedSlots, slotState, type SlotContext, type SlotStatus } from '@/lib/slot-state'
+import { cn } from '@/lib/utils'
+import { LoginDialog } from '@/components/site/LoginDialog'
+import { SectionHeading } from './RulesSection'
+
+type MembersBySlot = Record<string, GroupMember[]>
+export function BookingSection({
+  venueId,
+  onVenueChange,
+}: {
+  venueId: VenueId
+  onVenueChange: (id: VenueId) => void
+}) {
+  const store = useDemoStore()
+  const {
+  now,
+  user,
+  registrations,
+  allRegistrations,
+  closures,
+} = store
+  const [date, setDate] = React.useState<string | null>(null)
+  const [court, setCourt] = React.useState<Record<VenueId, number>>({ gym: 1, east: 1 })
+  const [selected, setSelected] = React.useState<SlotRef[]>([])
+  const [membersBySlot, setMembersBySlot] = React.useState<MembersBySlot>({})
+  const [confirmOpen, setConfirmOpen] = React.useState(false)
+  const [loginOpen, setLoginOpen] = React.useState(false)
+
+  // Default to tomorrow (advance group still open); today if only same-day is relevant.
+  React.useEffect(() => {
+    if (now && !date) setDate(addDays(now.date, 1))
+  }, [now, date])
+
+  // 每個新選取的時段，預設建立兩人名單。
+  React.useEffect(() => {
+    if (!user) return
+
+    setMembersBySlot((prev) => {
+      const next = { ...prev }
+      const selectedKeys = new Set(selected.map(slotKey))
+
+      selected.forEach((slot) => {
+        const key = slotKey(slot)
+
+        if (!next[key]) {
+          next[key] = [
+            { studentId: user.studentId, name: user.name },
+            { studentId: '', name: '' },
+          ]
+        }
+      })
+
+      // 移除已取消選取時段的名單。
+      Object.keys(next).forEach((key) => {
+        if (!selectedKeys.has(key)) delete next[key]
+      })
+
+      return next
+    })
+  }, [selected, user])
+
+  if (!now || !date) return <BookingSkeleton />
+
+  const venue = getVenue(venueId)
+  const activeCourt = court[venueId]
+  const group = courtGroup(venueId, activeCourt)
+ const ctx: SlotContext = {
+  now,
+  selected,
+  registrations,
+  allRegistrations,
+  closures,
+  userStudentId: user?.studentId,
+}
+
+  const toggle = (slot: SlotRef) => {
+    const state = slotState(slot, ctx)
+    if (!state.selectable) {
+      toast.info(state.label, { description: state.reason })
+      return
+    }
+    if (state.status === 'selected') {
+      setSelected((prev) => prev.filter((s) => slotKey(s) !== slotKey(slot)))
+    } else {
+      setSelected((prev) => [...prev, slot])
+      track('select_slot', { venue: slot.venueId, court: slot.court, hour: slot.hour })
+    }
+  }
+
+  const openConfirm = () => {
+    track('begin_registration', { count: selected.length })
+    if (!user) {
+      setLoginOpen(true)
+      return
+    }
+    setConfirmOpen(true)
+  }
+
+  return (
+    <section id="booking" className="relative mt-24 scroll-mt-24">
+      <div className="court-lines absolute inset-x-0 top-0 -z-10 h-72 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+      <div className="mx-auto max-w-content px-4 pt-16 sm:px-6">
+        <SectionHeading
+          eyebrow="Reserve a court"
+          title="預約場地"
+          description="選擇場地、日期與球場後點選時段。選取後相鄰時段會立即鎖定，並跨綜合球館與東區羽球場同步計算。"
+        />
+
+        {/* Step 1: venue */}
+        <Step n={1} title="選擇場地">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {VENUES.map((v) => {
+              const active = v.id === venueId
+              const count = selected.filter((s) => s.venueId === v.id).length
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    onVenueChange(v.id)
+                    track('select_venue', { venue: v.id, from: 'booking' })
+                  }}
+                  className={cn(
+                    'flex items-center justify-between rounded-2xl border-2 px-5 py-4 text-left transition-all motion-reduce:transition-none',
+                    active
+                      ? 'border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/20'
+                      : 'border-border bg-card hover:border-primary/40',
+                  )}
+                >
+                  <span>
+                    <span className="block text-lg font-bold">{v.name}</span>
+                    <span
+                      className={cn(
+                        'text-xs',
+                        active ? 'text-primary-foreground/75' : 'text-muted-foreground',
+                      )}
+                    >
+                      {v.courts.length} 面・提前組 {v.courts.filter((c) => c.group === 'advance').length}・即時組{' '}
+                      {v.courts.filter((c) => c.group === 'sameday').length}
+                    </span>
+                  </span>
+                  {count > 0 && (
+                    <span
+                      className={cn(
+                        'rounded-full px-2.5 py-1 text-xs font-semibold',
+                        active ? 'bg-white/20' : 'bg-primary/10 text-primary',
+                      )}
+                    >
+                      已選 {count}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </Step>
+
+        {/* Step 2: date */}
+        <Step n={2} title="選擇日期">
+          <DateStrip
+            today={now.date}
+            value={date}
+            selected={selected}
+            onChange={(d) => {
+              setDate(d)
+              track('select_date', { date: d })
+            }}
+          />
+        </Step>
+
+        <div className="mt-2 grid gap-6 lg:grid-cols-[1fr_340px]">
+          <div>
+            {/* Step 3: court */}
+            <Step n={3} title="選擇球場">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {(['advance', 'sameday'] as LotteryGroup[]).map((g) => (
+                  <div
+                    key={g}
+                    className={cn(
+                      'rounded-2xl border p-3',
+                      g === 'advance' ? 'bg-primary/[0.03]' : 'bg-sky/[0.06]',
+                    )}
+                  >
+                    <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                      <span className="text-sm font-semibold">{GROUP_LABEL[g]}</span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {g === 'advance' ? '使用日 00:00 抽籤' : '開場前 30 分鐘抽籤'}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {venue.courts
+                        .filter((c) => c.group === g)
+                        .map((c) => {
+                          const active = c.number === activeCourt
+                          const picked = selected.filter(
+                            (s) => s.venueId === venueId && s.court === c.number,
+                          ).length
+                          return (
+                            <button
+                              key={c.number}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => setCourt((p) => ({ ...p, [venueId]: c.number }))}
+                              className={cn(
+                                'relative min-w-20 flex-1 rounded-xl border-2 px-3 py-2 text-sm font-semibold transition-colors motion-reduce:transition-none',
+                                active
+                                  ? g === 'advance'
+                                    ? 'border-primary bg-primary text-primary-foreground'
+                                    : 'border-[oklch(0.55_0.13_235)] bg-[oklch(0.55_0.13_235)] text-white'
+                                  : 'border-transparent bg-card hover:border-primary/30',
+                              )}
+                            >
+                              第 {c.number} 面
+                              {picked > 0 && (
+                                <span className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-warning text-[10px] text-white">
+                                  {picked}
+                                </span>
+                              )}
+                            </button>
+                          )
+                        })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Step>
+
+            {/* Step 4: slots */}
+            <Step
+              n={4}
+              title={選擇時段・${venue.name} 第 ${activeCourt} 面}
+              aside={
+                <span
+                  className={cn(
+                    'rounded-full px-3 py-1 text-xs font-semibold',
+                    group === 'advance'
+                      ? 'bg-primary/10 text-primary'
+                      : 'bg-sky/20 text-[oklch(0.42_0.12_235)]',
+                  )}
+                >
+                  {GROUP_LABEL[group]}
+                </span>
+              }
+            >
+              <GroupNotice group={group} date={date} today={now.date} />
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
+                {HOURS.map((hour) => {
+                  const slot: SlotRef = { venueId, court: activeCourt, date, hour }
+                  return (
+                    <SlotCard
+                      key={hour}
+                      slot={slot}
+                      group={group}
+                      state={slotState(slot, ctx)}
+                      onClick={() => toggle(slot)}
+                    />
+                  )
+                })}
+              </div>
+              <StatusLegend />
+            </Step>
+          </div>
+
+          <SelectionPanel
+            ctx={ctx}
+            date={date}
+            onRemove={(s) => setSelected((prev) => prev.filter((x) => slotKey(x) !== slotKey(s)))}
+            onClear={() => setSelected([])}
+            onSubmit={openConfirm}
+          />
+        </div>
+      </div>
+
+      <ConfirmDialog
+  open={confirmOpen}
+  onOpenChange={setConfirmOpen}
+  selected={selected}
+  membersBySlot={membersBySlot}
+  onMembersChange={(key, members) =>
+    setMembersBySlot((prev) => ({ ...prev, [key]: members }))
+  }
+  onDone={() => {
+    setSelected([])
+    setMembersBySlot({})
+  }}
+/>
+      <LoginDialog
+        open={loginOpen}
+        onOpenChange={setLoginOpen}
+        onLoggedIn={() => toast.info('已登入，請再次按下「確認登記」檢查內容。')}
+      />
+    </section>
+  )
+}
+
+function Step({
+  n,
+  title,
+  aside,
+  children,
+}: {
+  n: number
+  title: string
+  aside?: React.ReactNode
+  children: React.ReactNode
+}) {
+  return (
+    <div className="mb-8">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <span className="flex size-7 items-center justify-center rounded-full bg-navy font-display text-sm font-bold text-white">
+          {n}
+        </span>
+        <h3 className="text-lg font-bold">{title}</h3>
+        {aside && <div className="ml-auto">{aside}</div>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+function DateStrip({
+  today,
+  value,
+  selected,
+  onChange,
+}: {
+  today: string
+  value: string
+  selected: SlotRef[]
+  onChange: (d: string) => void
+}) {
+  const days = Array.from({ length: BOOKING_WINDOW_DAYS + 2 }, (_, i) => addDays(today, i - 1))
+  return (
+    <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+      <div className="flex min-w-max gap-2">
+        {days.map((d, i) => {
+          const disabled = i === 0 || i === days.length - 1
+          const active = d === value
+          const count = selected.filter((s) => s.date === d).length
+          const note =
+            i === 0
+              ? '已過期'
+              : i === days.length - 1
+                ? '尚未開放'
+                : d === today
+                  ? '今天・即時組'
+                  : '提前組登記中'
+          const [, m, day] = d.split('-').map(Number)
+          return (
+            <button
+              key={d}
+              type="button"
+              disabled={disabled}
+              aria-pressed={active}
+              onClick={() => onChange(d)}
+              className={cn(
+                'relative w-[92px] rounded-2xl border-2 px-2 py-3 text-center transition-all motion-reduce:transition-none',
+                active
+                  ? 'border-primary bg-primary text-primary-foreground shadow-md shadow-primary/25'
+                  : 'border-border bg-card hover:border-primary/40',
+                disabled && 'cursor-not-allowed border-dashed bg-muted text-muted-foreground/60 hover:border-border',
+              )}
+            >
+              <span className="block text-xs">{d === today ? '今天' : weekdayLabel(d)}</span>
+              <span className="block font-display text-2xl leading-tight font-bold">
+                {m}/{day}
+              </span>
+              <span
+                className={cn(
+                  'block text-[10px]',
+                  active ? 'text-primary-foreground/80' : 'text-muted-foreground',
+                )}
+              >
+                {note}
+              </span>
+              {count > 0 && (
+                <span className="absolute -top-2 -right-1 flex size-5 items-center justify-center rounded-full bg-warning text-[10px] font-bold text-white">
+                  {count}
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function GroupNotice({ group, date, today }: { group: LotteryGroup; date: string; today: string }) {
+  let text: string
+  if (group === 'advance') {
+    text =
+      date === today
+        ? 今日提前組已於 00:00 完成抽籤，不再受理登記。想打今天的球，請改選當天即時抽籤組球場。
+        : 登記截止並抽籤：${dateLabel(date)} 00:00。請在此之前完成登記。
+  } else {
+    text =
+      date === today
+        ? '每個場次於開始前 30 分鐘抽籤（例如 18:00 場次於 17:30 抽籤），請於抽籤前完成登記。'
+        : 當天即時抽籤組於使用日當天 00:00 開放登記（${dateLabel(date)}）。
+  }
+  return (
+    <p className="mb-4 flex items-start gap-2 rounded-xl bg-secondary/70 px-3.5 py-2.5 text-sm text-secondary-foreground">
+      <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+      {text}
+    </p>
+  )
+}
+
+const STATUS_STYLE: Record<SlotStatus, string> = {
+  available:
+    'border-border bg-card hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[0_10px_20px_-12px_oklch(0.43_0.16_259/0.6)] cursor-pointer',
+  selected:
+    'border-primary bg-primary text-primary-foreground shadow-[0_12px_24px_-12px_oklch(0.43_0.16_259/0.9)] cursor-pointer',
+  blocked: 'border-dashed border-border bg-muted text-muted-foreground/70',
+  limit: 'border-dashed border-border bg-muted text-muted-foreground/70',
+  registered: 'border-warning/50 bg-warning-soft',
+  won: 'border-success/50 bg-success-soft',
+  lost: 'border-border bg-muted/70 text-muted-foreground',
+  closed:
+    'border-border text-muted-foreground bg-[repeating-linear-gradient(135deg,var(--muted)_0_8px,oklch(0.93_0.01_250)_8px_16px)]',
+  drawn: 'border-border bg-muted/60 text-muted-foreground/70',
+  'not-open': 'border-border bg-muted/40 text-muted-foreground',
+  past: 'border-border bg-muted/40 text-muted-foreground',
+}
+
+function SlotCard({
+  slot,
+  group,
+  state,
+  onClick,
+}: {
+  slot: SlotRef
+  group: LotteryGroup
+  state: ReturnType<typeof slotState>
+  onClick: () => void
+}) {
+  const draw = lotteryAt(slot.date, slot.hour, group)
+  const applicants = demoApplicantCount(slot)
+  const Icon =
+    state.status === 'selected'
+      ? Check
+      : state.status === 'won'
+        ? Trophy
+        : state.status === 'available'
+          ? null
+          : Lock
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-disabled={!state.selectable}
+      aria-pressed={state.status === 'selected'}
+      aria-label={${slotLabel(slot.hour)}，${state.label}${state.reason ? ，${state.reason} : ''}}
+      title={state.reason}
+      className={cn(
+        'group relative rounded-2xl border-2 p-3 text-left transition-all duration-150 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+        STATUS_STYLE[state.status],
+      )}
+    >
+      <div className="flex items-start justify-between">
+        <span className="font-display text-2xl leading-none font-bold">{hourLabel(slot.hour)}</span>
+        {Icon && <Icon className="size-4 opacity-70" aria-hidden />}
+      </div>
+      <div className="text-[11px] opacity-70">至 {hourLabel(slot.hour + 1)}</div>
+      <div
+        className={cn(
+          'mt-2 text-xs font-semibold',
+          state.status === 'available' && 'text-primary',
+          state.status === 'registered' && 'text-[oklch(0.5_0.12_65)]',
+          state.status === 'won' && 'text-success',
+        )}
+      >
+        {state.label}
+      </div>
+      <div
+        className={cn(
+          'mt-1.5 flex items-center justify-between gap-1 text-[10px]',
+          state.status === 'selected' ? 'text-primary-foreground/75' : 'text-muted-foreground',
+        )}
+      >
+        <span>
+          {GROUP_SHORT[group]}・{minutesLabel(draw.minutes)}抽
+        </span>
+        <span className="flex items-center gap-0.5">
+          <Users className="size-3" aria-hidden />
+          {applicants}
+        </span>
+      </div>
+    </button>
+  )
+}
+
+function StatusLegend() {
+  const items: Array<[string, string]> = [
+    ['可選擇', 'border-border bg-card'],
+    ['已選擇', 'border-primary bg-primary'],
+    ['不可選擇（間隔／上限）', 'border-dashed bg-muted'],
+    ['已登記・待抽籤', 'border-warning/50 bg-warning-soft'],
+    ['已中籤', 'border-success/50 bg-success-soft'],
+    ['已封場', 'bg-[repeating-linear-gradient(135deg,var(--muted)_0_3px,oklch(0.88_0.01_250)_3px_6px)]'],
+    ['已截止・已抽籤', 'bg-muted/60'],
+  ]
+  return (
+    <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
+      {items.map(([label, cls]) => (
+        <span key={label} className="flex items-center gap-1.5">
+          <span className={cn('size-3.5 rounded border-2', cls)} />
+          {label}
+        </span>
+      ))}
+      <span className="flex items-center gap-1">
+        <Users className="size-3" aria-hidden /> 目前登記人數
+      </span>
+    </div>
+  )
+}
 
 function SelectionPanel({
   ctx,
