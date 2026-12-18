@@ -17,6 +17,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { CourtStrip, GroupLegend } from '@/components/home/VenuesSection'
 import {
   BOOKING_WINDOW_DAYS,
+  courtLabel,
   GROUP_LABEL,
   VENUES,
   addDays,
@@ -76,7 +77,7 @@ export function VenueAdmin() {
               <tbody>
                 {v.courts.map((c) => (
                   <tr key={c.number} className="border-b last:border-0">
-                    <td className="py-2 font-semibold">第 {c.number} 面</td>
+                    <td className="py-2 font-semibold">{courtLabel(c.number)} 面</td>
                     <td className="py-2">{GROUP_LABEL[c.group]}</td>
                     <td className="py-2 text-muted-foreground">
                       {c.group === 'advance' ? '使用日 00:00' : '各場次開始前 30 分鐘'}
