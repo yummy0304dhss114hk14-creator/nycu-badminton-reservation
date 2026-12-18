@@ -29,7 +29,8 @@ export function RosterAdmin() {
   const selectedPeople = registrations.filter((r) => r.status === 'won').flatMap((r) =>
     (r.members ?? []).filter((m) => selected.includes(r.id + '::' + m.studentId)).map((m) => ({ registration: r, member: m })),
   )
-  const totalPoints = (id: string) => violationPoints.filter((p) => p.studentId === id).length
+  const semesterStart = (() => { const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' }); const [year, month] = today.split('-').map(Number); return month >= 8 ? `${year}-08-01` : month <= 1 ? `${year - 1}-08-01` : `${year}-02-01` })()
+  const totalPoints = (id: string) => violationPoints.filter((p) => p.studentId === id && p.date >= semesterStart).length
 
   const toggleMember = (key: string) => {
     setSelected((old) => old.includes(key) ? old.filter((x) => x !== key) : [...old, key])
@@ -99,7 +100,7 @@ export function RosterAdmin() {
                             <span className="block font-mono text-xs text-muted-foreground">{m.studentId}</span>
                           </span>
                           <span className="shrink-0 text-right">
-                            <span className="block text-xs text-muted-foreground">累計</span>
+                            <span className="block text-xs text-muted-foreground">本學期</span>
                             <span className="text-sm font-bold">{totalPoints(m.studentId)} 點</span>
                           </span>
                           {checked && <span className="text-xs font-bold text-destructive">待計點</span>}
@@ -137,7 +138,7 @@ export function RosterAdmin() {
             <thead className="bg-muted text-left text-xs text-muted-foreground"><tr><th className="px-3 py-2">日期</th><th className="px-3 py-2">成員</th><th className="px-3 py-2">原因／預約編號</th><th className="px-3 py-2">處理人</th><th className="px-3 py-2">操作</th></tr></thead>
             <tbody>
               {violationPoints.map((p) => <tr key={p.id} className="border-t"><td className="px-3 py-2">{p.date}</td><td className="px-3 py-2">{p.name}<span className="ml-2 text-xs text-muted-foreground">{p.studentId}</span></td><td className="px-3 py-2">{p.reason}<span className="block text-xs text-muted-foreground">{p.reservationId}</span></td><td className="px-3 py-2">{p.admin}</td><td className="px-3 py-2"><Button size="icon-sm" variant="ghost" aria-label="刪除紀錄" onClick={() => deleteViolationPoint(p.id)}><Trash2 className="size-4" /></Button></td></tr>)}
-              {points.length === 0 && <tr><td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">尚無違規紀錄。</td></tr>}
+              {violationPoints.length === 0 && <tr><td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">尚無違規紀錄。</td></tr>}
             </tbody>
           </table>
         </div>
