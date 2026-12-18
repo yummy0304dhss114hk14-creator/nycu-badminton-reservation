@@ -100,7 +100,7 @@ export function slotState(
   }
 
   const lost = ctx.registrations.find(
-    (r) => r.status === 'lost' && slotKey(r.slot) === key,
+    (r) => r.status === 'lost' && poolSlotKey(r.slot) === poolSlotKey(slot),
   )
 
   if (lost) {
