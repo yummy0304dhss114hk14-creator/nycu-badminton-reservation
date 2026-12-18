@@ -1,7 +1,7 @@
 import { ArrowRight, MapPin } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { GROUP_LABEL, VENUES, type Venue, type VenueId } from '@/lib/booking-rules'
+import { GROUP_LABEL, VENUES, courtLabel, type Venue, type VenueId } from '@/lib/booking-rules'
 import { cdn } from '@/lib/image'
 import { cn } from '@/lib/utils'
 import { SectionHeading } from './RulesSection'
@@ -12,7 +12,7 @@ export function CourtStrip({ venue, size = 'md' }: { venue: Venue; size?: 'sm' |
       {venue.courts.map((c) => (
         <div
           key={c.number}
-          title={`第 ${c.number} 面・${GROUP_LABEL[c.group]}`}
+          title={`${courtLabel(c.number)} 面・${GROUP_LABEL[c.group]}`}
           className={cn(
             'relative flex flex-1 items-center justify-center rounded-md border-2 font-display font-bold',
             size === 'md' ? 'h-14 text-lg' : 'h-9 text-sm',
@@ -22,7 +22,7 @@ export function CourtStrip({ venue, size = 'md' }: { venue: Venue; size?: 'sm' |
           )}
         >
           <span className="absolute inset-x-0 top-1/2 h-px bg-current opacity-30" />
-          <span className="relative bg-transparent px-1">{c.number}</span>
+          <span className="relative bg-transparent px-1">{courtLabel(c.number)}</span>
         </div>
       ))}
     </div>
