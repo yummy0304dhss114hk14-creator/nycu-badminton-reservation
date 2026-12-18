@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Search, UserRound, Plus, Trash2 } from 'lucide-react'
+import { Search, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
