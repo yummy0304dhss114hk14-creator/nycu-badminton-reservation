@@ -271,9 +271,9 @@ export function DemoStoreProvider({
 
       // 全站同一球場、同一時段只能有一筆有效團體登記。
       const occupiedKeys = new Set(
-        activeRegistrations.map((registration) =>
-          slotKey(registration.slot),
-        ),
+        activeRegistrations
+          .filter((registration) => registration.status === 'won')
+          .map((registration) => slotKey(registration.slot)),
       )
 
       const occupiedErrors = slots
