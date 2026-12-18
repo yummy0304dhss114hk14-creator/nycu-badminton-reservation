@@ -375,7 +375,7 @@ function RecordRow({
           </p>
 
           <p className="text-sm text-muted-foreground">
-            {getVenue(r.slot.venueId).name}・第 {courtLabel(r.slot.court)} 面
+            {getVenue(r.slot.venueId).name}・{courtLabel(r.slot.court)} 場
           </p>
         </div>
       </div>
