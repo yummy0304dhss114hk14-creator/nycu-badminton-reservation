@@ -8,6 +8,8 @@ import { GA_MEASUREMENT_ID, gaBootstrapScript } from '@/lib/analytics'
 
 import '../styles.css'
 
+const GTM_CONTAINER_ID = 'GTM-PPCWTJHP'
+
 const siteName = 'NYCU BADMINTON'
 const siteDescription =
   '國立陽明交通大學羽球場線上預約系統：綜合球館與東區羽球場的抽籤登記、預約紀錄與中籤通知。'
@@ -68,16 +70,25 @@ export const Route = createRootRoute({
         href: '/nycu-badminton-reservation/favicon.ico',
       },
     ],
-    // GA4 is only loaded when VITE_GA_MEASUREMENT_ID is configured.
-    scripts: GA_MEASUREMENT_ID
-      ? [
-          {
-            src: `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`,
-            async: true,
-          },
-          { children: gaBootstrapScript(GA_MEASUREMENT_ID) },
-        ]
-      : [],
+    // Google Tag Manager container, plus optional direct GA4 configuration.
+    scripts: [
+      {
+        children: `window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});`,
+      },
+      {
+        src: `https://www.googletagmanager.com/gtm.js?id=${GTM_CONTAINER_ID}`,
+        async: true,
+      },
+      ...(GA_MEASUREMENT_ID
+        ? [
+            {
+              src: `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`,
+              async: true,
+            },
+            { children: gaBootstrapScript(GA_MEASUREMENT_ID) },
+          ]
+        : []),
+    ],
   }),
   shellComponent: RootDocument,
   notFoundComponent: NotFoundPage,
@@ -90,6 +101,15 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <noscript>
+          <iframe
+            src={`https://www.googletagmanager.com/ns.html?id=${GTM_CONTAINER_ID}`}
+            height="0"
+            width="0"
+            style={{ display: 'none', visibility: 'hidden' }}
+            title="Google Tag Manager"
+          />
+        </noscript>
         <TooltipProvider>
           <DemoStoreProvider>{children}</DemoStoreProvider>
         </TooltipProvider>
