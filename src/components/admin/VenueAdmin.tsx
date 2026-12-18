@@ -77,7 +77,7 @@ export function VenueAdmin() {
               <tbody>
                 {v.courts.map((c) => (
                   <tr key={c.number} className="border-b last:border-0">
-                    <td className="py-2 font-semibold">{courtLabel(c.number)} 面</td>
+                    <td className="py-2 font-semibold">{courtLabel(c.number)} 場</td>
                     <td className="py-2">{GROUP_LABEL[c.group]}</td>
                     <td className="py-2 text-muted-foreground">
                       {c.group === 'advance' ? '使用日 00:00' : '各場次開始前 30 分鐘'}
@@ -90,7 +90,7 @@ export function VenueAdmin() {
         ))}
       </div>
 
-      <Panel title="各時段預約狀態" description="選擇場地與日期，查看每面球場每個時段的狀態。">
+      <Panel title="各時段預約狀態" description="選擇場地與日期，查看各球場每個時段的狀態。">
         <div className="mb-4 flex flex-wrap gap-2">
           {VENUES.map((v) => (
             <Button
