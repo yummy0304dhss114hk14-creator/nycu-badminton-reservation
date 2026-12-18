@@ -385,11 +385,12 @@ export function validateRegistration(input: {
     const group = courtGroup(s.venueId, s.court)
     const win = registrationWindow(s.date, s.hour, group, now)
     if (!win.open) errors.push(`${describeSlot(s)} 已非可登記時間。`)
-    const closure = findClosure(closures, s)
-    if (closure)
-      errors.push(
-        `${describeSlot(s)} 已封場（${CLOSURE_REASON_LABEL[closure.reason]}）。`,
-      )
+    const groupPool = getVenue(s.venueId).courts.filter((court) => court.group === group)
+    const closedCourts = groupPool.filter((court) => !!findClosure(closures, { ...s, court: court.number }))
+    if (groupPool.length > 0 && closedCourts.length === groupPool.length) {
+      const closure = findClosure(closures, { ...s, court: groupPool[0].number })
+      errors.push(`${getVenue(s.venueId).name} ${dateLabel(s.date)} ${slotLabel(s.hour)} 已無可用球場${closure ? `（${CLOSURE_REASON_LABEL[closure.reason]}）` : ''}。`)
+    }
   }
 
   const all = [...existing, ...selected]
