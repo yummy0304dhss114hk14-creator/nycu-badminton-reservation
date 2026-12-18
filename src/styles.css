@@ -179,3 +179,54 @@ html {
     linear-gradient(to bottom, color-mix(in oklch, var(--primary) 8%, transparent) 1px, transparent 1px);
   background-size: 48px 48px;
 }
+
+/* Responsive layout safeguards: prevent page-level horizontal overflow. */
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 320px;
+  max-width: 100%;
+}
+
+body {
+  overflow-x: clip;
+}
+
+main,
+header,
+footer,
+section,
+article,
+aside {
+  min-width: 0;
+}
+
+img,
+video,
+canvas {
+  max-width: 100%;
+}
+
+@media (max-width: 639px) {
+  html {
+    scroll-padding-top: 4.5rem;
+  }
+
+  section[id] {
+    scroll-margin-top: 4.5rem;
+  }
+
+  /* Keep long labels and user-entered values inside their own cards. */
+  p,
+  h1,
+  h2,
+  h3,
+  li,
+  td,
+  th,
+  label,
+  button {
+    overflow-wrap: anywhere;
+  }
+}
