@@ -60,12 +60,13 @@ function AdminPage() {
     <div className="admin-page min-h-screen min-w-0 overflow-x-hidden bg-[linear-gradient(180deg,oklch(0.96_0.02_252)_0%,var(--background)_320px)]">
       <header className="border-b bg-navy text-white">
         <div className="bg-black/20">
-          <p className="mx-auto flex max-w-content items-center justify-center gap-2 px-4 py-1.5 text-xs sm:px-6">
-            <FlaskConical className="size-3.5 text-sky" aria-hidden />
-            <strong>展示模式</strong>：管理員帳號與所有後台資料為展示資料，變更只保留在此分頁，尚未寫入資料庫。
+          <p className="mx-auto flex max-w-content flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 py-2 text-center text-[11px] leading-relaxed sm:px-6 sm:text-xs">
+            <FlaskConical className="size-3.5 shrink-0 text-sky" aria-hidden />
+            <strong className="shrink-0">展示模式</strong>
+            <span className="min-w-0">管理員帳號與後台資料皆為展示資料，變更僅保留於此瀏覽器，尚未寫入資料庫。</span>
           </p>
         </div>
-        <div className="mx-auto flex h-16 max-w-content items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex min-h-16 max-w-content flex-wrap items-center justify-between gap-2 px-3 py-2 sm:flex-nowrap sm:gap-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link to="/" hash="top" aria-label="返回預約網站首頁" className="rounded-md transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80">
               <Logo inverted />
@@ -116,14 +117,15 @@ function AdminPage() {
               <p className="w-fit max-w-full break-words rounded-full bg-card px-3 py-2 text-xs leading-relaxed text-muted-foreground sm:shrink-0 sm:text-sm">登入身分：{DEMO_ADMIN.name}</p>
             </div>
             <Tabs value={tab} onValueChange={setTab}>
-              <TabsList className="mb-6 grid h-auto min-w-0 w-full grid-cols-2 gap-2 rounded-2xl bg-card p-2 shadow-sm sm:flex sm:w-auto sm:flex-wrap sm:justify-start sm:gap-1">
+              <TabsList className="!grid !h-auto !w-full !min-w-0 grid-cols-2 gap-2 rounded-2xl bg-card p-2 shadow-sm sm:!flex sm:!w-auto sm:flex-wrap sm:justify-start sm:gap-1">
                 {TABS.map((t) => (
                   <TabsTrigger
                     key={t.id}
                     value={t.id}
-                    className="flex min-h-14 min-w-0 flex-row items-center justify-center gap-1.5 whitespace-normal break-words rounded-xl px-2 py-2 text-center text-xs leading-snug [overflow-wrap:anywhere] sm:min-h-10 sm:gap-1.5 sm:px-4 sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                    className="!flex !h-auto min-h-[58px] min-w-0 flex-col items-center justify-center gap-1 whitespace-normal rounded-xl px-1.5 py-2 text-center text-[12px] leading-snug [overflow-wrap:anywhere] sm:min-h-10 sm:flex-row sm:gap-1.5 sm:px-4 sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                   >
-                    <t.icon className="size-4" /> {t.label}
+                    <t.icon className="size-4 shrink-0" />
+                    <span className="block min-w-0 whitespace-normal break-words">{t.label}</span>
                   </TabsTrigger>
                 ))}
               </TabsList>
