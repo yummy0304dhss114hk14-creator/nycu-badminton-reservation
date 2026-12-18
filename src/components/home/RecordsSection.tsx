@@ -136,7 +136,7 @@ export function RecordsSection() {
   return (
     <section
       id="records"
-      className="mx-auto max-w-content px-4 pt-24 sm:px-6"
+      className="mx-auto max-w-content px-3 pt-16 sm:px-6 sm:pt-24"
     >
       <SectionHeading
         eyebrow="My reservations"
@@ -210,12 +210,12 @@ export function RecordsSection() {
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3">
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3 [&_[data-slot=select-trigger]]:max-w-full">
             <span className="px-2 text-sm font-semibold">篩選</span>
 
             <Select value={date} onValueChange={setDate}>
               <SelectTrigger
-                className="w-40 rounded-full"
+                className="w-full min-w-0 rounded-full sm:w-40"
                 aria-label="依日期篩選"
               >
                 <SelectValue />
@@ -233,7 +233,7 @@ export function RecordsSection() {
 
             <Select value={venue} onValueChange={setVenue}>
               <SelectTrigger
-                className="w-36 rounded-full"
+                className="w-full min-w-0 rounded-full sm:w-36"
                 aria-label="依場地篩選"
               >
                 <SelectValue />
