@@ -79,35 +79,36 @@ export function BookingSection({
 
   // Default to tomorrow (advance group still open); today if only same-day is relevant.
   React.useEffect(() => {
-    // 每個新選取的時段，預設建立兩人名單。
-React.useEffect(() => {
-  if (!user) return
-
-  setMembersBySlot((prev) => {
-    const next = { ...prev }
-    const selectedKeys = new Set(selected.map(slotKey))
-
-    selected.forEach((slot) => {
-      const key = slotKey(slot)
-
-      if (!next[key]) {
-        next[key] = [
-          { studentId: user.studentId, name: user.name },
-          { studentId: '', name: '' },
-        ]
-      }
-    })
-
-    // 移除已取消選取時段的名單。
-    Object.keys(next).forEach((key) => {
-      if (!selectedKeys.has(key)) delete next[key]
-    })
-
-    return next
-  })
-}, [selected, user])
     if (now && !date) setDate(addDays(now.date, 1))
   }, [now, date])
+
+  // 每個新選取的時段，預設建立兩人名單。
+  React.useEffect(() => {
+    if (!user) return
+
+    setMembersBySlot((prev) => {
+      const next = { ...prev }
+      const selectedKeys = new Set(selected.map(slotKey))
+
+      selected.forEach((slot) => {
+        const key = slotKey(slot)
+
+        if (!next[key]) {
+          next[key] = [
+            { studentId: user.studentId, name: user.name },
+            { studentId: '', name: '' },
+          ]
+        }
+      })
+
+      // 移除已取消選取時段的名單。
+      Object.keys(next).forEach((key) => {
+        if (!selectedKeys.has(key)) delete next[key]
+      })
+
+      return next
+    })
+  }, [selected, user])
 
   if (!now || !date) return <BookingSkeleton />
 
