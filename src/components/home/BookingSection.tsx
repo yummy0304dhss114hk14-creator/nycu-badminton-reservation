@@ -116,7 +116,34 @@ export function BookingSection({
     })
   }, [selected, user])
 
-  if (!now || !date) return <BookingSkeleton />
+  if (!now || !date) {
+    return (
+      <section id="booking" className="relative mt-24 scroll-mt-24">
+        <div className="mx-auto max-w-content px-4 pt-16 sm:px-6">
+          <div className="mb-8 space-y-3">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-9 w-40" />
+            <Skeleton className="h-5 w-full max-w-2xl" />
+          </div>
+          <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+            <div className="space-y-8">
+              {[1, 2, 3, 4].map((step) => (
+                <div key={step} className="space-y-3">
+                  <Skeleton className="h-7 w-36" />
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {Array.from({ length: step === 4 ? 10 : 4 }, (_, i) => (
+                      <Skeleton key={i} className="h-16 rounded-2xl" />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Skeleton className="h-96 rounded-3xl" />
+          </div>
+        </div>
+      </section>
+    )
+  }
 
   const venue = getVenue(venueId)
   const activeCourt = court[venueId]
