@@ -12,6 +12,9 @@ import {
   isBefore,
   lotteryAt,
   slotKey,
+  poolCourtNumber,
+  poolSlotKey,
+  type LotteryGroup,
   type Clock,
   type Closure,
   type SlotRef,
@@ -227,6 +230,7 @@ export interface LotteryRound {
   excluded: number
   emailStatus?: EmailStatus
   entries?: Registration[]
+  assignedCourts?: number[]
 }
 
 export function buildLotteryRounds(
@@ -236,31 +240,18 @@ export function buildLotteryRounds(
 ): LotteryRound[] {
   const rounds: LotteryRound[] = []
   for (const venue of VENUES) {
-    for (const court of venue.courts) {
+    const groups: LotteryGroup[] = ['advance', 'sameday']
+    for (const group of groups) {
+      const courts = venue.courts.filter((court) => court.group === group)
+      if (!courts.length) continue
       for (const hour of HOURS) {
-        const slot = { venueId: venue.id, court: court.number, date, hour }
-        if (isClosed(slot)) continue
-        const key = slotKey(slot)
-        const group = courtGroup(venue.id, court.number)
+        const slot: SlotRef = { venueId: venue.id, court: poolCourtNumber(venue.id, group), date, hour }
+        if (courts.every((court) => isClosed({ ...slot, court: court.number }))) continue
+        const key = poolSlotKey(slot)
         const drawn = !isBefore(now, lotteryAt(date, hour, group))
         const applicants = demoApplicantCount(slot)
         const r = stableHash(key + 'mail')
-        rounds.push({
-          key,
-          slot,
-          group,
-          applicants,
-          drawn,
-          excluded: drawn && stableHash(key + 'x') > 0.85 ? 1 : 0,
-          winner: drawn && applicants > 0 ? demoMaskedName(key) : undefined,
-          emailStatus: drawn
-            ? r > 0.93
-              ? 'failed'
-              : r > 0.88
-                ? 'queued'
-                : 'sent'
-            : undefined,
-        })
+        rounds.push({ key, slot, group, applicants, drawn, excluded: drawn && stableHash(key + 'x') > 0.85 ? 1 : 0, winner: drawn && applicants > 0 ? demoMaskedName(key) : undefined, assignedCourts: drawn ? courts.slice(0, 1).map((court) => court.number) : [], emailStatus: drawn ? (r > 0.93 ? 'failed' : r > 0.88 ? 'queued' : 'sent') : undefined })
       }
     }
   }
