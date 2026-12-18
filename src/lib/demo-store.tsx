@@ -281,10 +281,7 @@ export function DemoStoreProvider({
           )
         }
 
-        if (
-          membersBySlot &&
-          ![2, 4, 6].includes(entry.members.length)
-        ) {
+        if (![2, 4, 6].includes(entry.members.length)) {
           memberErrors.push(
             '每筆團體預約必須有 2、4 或 6 位成員。',
           )
