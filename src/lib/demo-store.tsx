@@ -23,6 +23,7 @@ import {
   type DemoUser,
   type GroupMember,
   type Registration,
+  type ViolationPoint,
 } from './fixtures'
 
 const STORAGE_KEY = 'nycu-badminton-demo-v2'
@@ -38,6 +39,9 @@ interface DemoStore {
   /** 登入者建立或參與的預約 */
   registrations: Registration[]
   closures: Closure[]
+  violationPoints: ViolationPoint[]
+  addAbsencePoints: (records: Omit<ViolationPoint, 'id' | 'source'>[]) => void
+  deleteViolationPoint: (id: string) => void
   loginAs: (userId: string) => void
   logout: () => void
   loginAdmin: () => void
@@ -46,6 +50,7 @@ interface DemoStore {
     slots: SlotRef[],
     membersBySlot?: MembersBySlot,
     contactEmail?: string,
+    splitPairsBySlot?: Record<string, boolean>,
   ) => ValidationResult
   cancelRegistration: (id: string) => void
   retryEmail: (id: string) => void
@@ -57,6 +62,7 @@ interface PersistedData {
   registrations: Registration[]
   closures: Closure[]
   userId: string | null
+  violationPoints?: ViolationPoint[]
 }
 
 const Ctx = React.createContext<DemoStore | null>(null)
@@ -129,6 +135,7 @@ export function DemoStoreProvider({
     Registration[]
   >([])
   const [closures, setClosures] = React.useState<Closure[]>([])
+  const [violationPoints, setViolationPoints] = React.useState<ViolationPoint[]>([])
   const [hydrated, setHydrated] = React.useState(false)
 
   React.useEffect(() => {
@@ -146,6 +153,8 @@ export function DemoStoreProvider({
             ? data.registrations
             : [],
         )
+
+        setViolationPoints(Array.isArray(data.violationPoints) ? data.violationPoints : (Array.isArray(data.registrations) ? data.registrations.filter((r) => r.cancellationPoint).map((r) => ({ id: `cancel-${r.id}`, studentId: DEMO_STUDENTS.find((student) => student.id === r.userId)?.studentId ?? '', name: DEMO_STUDENTS.find((student) => student.id === r.userId)?.name ?? '預約登記人', date: (r.cancelledAt ?? r.createdAt).slice(0, 10), reservationId: r.id, reason: '取消已中籤預約', admin: '系統', source: 'cancellation' as const })).filter((point) => point.studentId) : []))
 
         setClosures(
           Array.isArray(data.closures)
@@ -186,6 +195,7 @@ export function DemoStoreProvider({
     const data: PersistedData = {
       registrations: allRegistrations,
       closures,
+      violationPoints,
       userId: user?.id ?? null,
     }
 
@@ -197,7 +207,7 @@ export function DemoStoreProvider({
     } catch {
       // The app remains usable if browser storage is unavailable.
     }
-  }, [hydrated, allRegistrations, closures, user])
+  }, [hydrated, allRegistrations, closures, violationPoints, user])
 
   // 登入者建立或參與的預約。
   const registrations = React.useMemo(() => {
@@ -246,6 +256,7 @@ export function DemoStoreProvider({
       slots: SlotRef[],
       membersBySlot?: MembersBySlot,
       contactEmail?: string,
+      splitPairsBySlot?: Record<string, boolean>,
     ): ValidationResult => {
       if (!user || !now) {
         return {
@@ -255,11 +266,8 @@ export function DemoStoreProvider({
       }
 
       const semesterStart = semesterStartDate(now.date)
-      const ownerCancellationPoints = allRegistrations.filter(
-        (registration) =>
-          registration.userId === user.id &&
-          registration.cancellationPoint &&
-          (registration.cancelledAt ?? '') >= semesterStart,
+      const ownerCancellationPoints = violationPoints.filter(
+        (point) => point.studentId === user.studentId && point.date >= semesterStart,
       ).length
       if (ownerCancellationPoints >= 2) {
         return {
@@ -311,15 +319,17 @@ export function DemoStoreProvider({
       }
 
       // 每個時段各自使用一份成員名單；團體必須為 2、4 或 6 人。
-      const entries = slots.map((slot) => {
+      const entries = slots.flatMap((slot) => {
         const members = membersBySlot?.[slotKey(slot)] ?? [
-          {
-            studentId: user.studentId,
-            name: user.name,
-          },
+          { studentId: user.studentId, name: user.name },
         ]
-
-        return { slot, members }
+        if (splitPairsBySlot?.[slotKey(slot)] && members.length === 4) {
+          return [
+            { slot, members: members.slice(0, 2) },
+            { slot, members: members.slice(2, 4) },
+          ]
+        }
+        return [{ slot, members }]
       })
 
       const memberErrors: string[] = []
@@ -446,7 +456,7 @@ export function DemoStoreProvider({
 
       return { ok: true, errors: [] }
     },
-    [user, now, allRegistrations, closures],
+    [user, now, allRegistrations, closures, violationPoints],
   )
 
   const updateMine = React.useCallback(
@@ -482,22 +492,23 @@ export function DemoStoreProvider({
 
     submitRegistration,
 
-    cancelRegistration: (id) =>
-      updateMine(id, (registration) => {
-        if (registration.status !== 'pending' && registration.status !== 'won') {
-          return registration
-        }
-        const wasWon = registration.status === 'won'
-        const stamp = now
-          ? `${now.date} ${String(Math.floor(now.minutes / 60)).padStart(2, '0')}:${String(now.minutes % 60).padStart(2, '0')}`
-          : new Date().toISOString()
-        return {
-          ...registration,
-          status: 'cancelled',
-          cancelledAt: stamp,
-          cancellationPoint: wasWon,
-        }
-      }),
+    cancelRegistration: (id) => {
+      if (!user) return
+      const target = allRegistrations.find((registration) => registration.id === id && registration.userId === user.id)
+      if (!target || (target.status !== 'pending' && target.status !== 'won')) return
+      const wasWon = target.status === 'won'
+      const stamp = now
+        ? `${now.date} ${String(Math.floor(now.minutes / 60)).padStart(2, '0')}:${String(now.minutes % 60).padStart(2, '0')}`
+        : new Date().toISOString()
+      setAllRegistrations((previous) => previous.map((registration) => registration.id === id ? { ...registration, status: 'cancelled', cancelledAt: stamp, cancellationPoint: wasWon } : registration))
+      if (wasWon) {
+        setViolationPoints((previous) => previous.some((point) => point.id === `cancel-${id}`) ? previous : [{ id: `cancel-${id}`, studentId: user.studentId, name: user.name, date: stamp.slice(0, 10), reservationId: id, reason: '取消已中籤預約', admin: '系統', source: 'cancellation' }, ...previous])
+      }
+    },
+
+    violationPoints,
+    addAbsencePoints: (records) => setViolationPoints((previous) => [...records.map((record, index) => ({ ...record, id: `absence-${Date.now()}-${index}-${record.reservationId}`, source: 'absence' as const })), ...previous]),
+    deleteViolationPoint: (id) => setViolationPoints((previous) => previous.filter((point) => point.id !== id)),
 
     retryEmail: (id) =>
       updateMine(id, (registration) => ({
