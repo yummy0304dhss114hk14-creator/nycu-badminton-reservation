@@ -9,12 +9,14 @@ import {
   MapPinned,
   ShieldCheck,
   Shuffle,
+  Users,
 } from 'lucide-react'
 
 import { AdminLogin } from '@/components/admin/AdminLogin'
 import { AdminOverview } from '@/components/admin/AdminOverview'
 import { ClosureAdmin } from '@/components/admin/ClosureAdmin'
 import { LotteryAdmin } from '@/components/admin/LotteryAdmin'
+import { RosterAdmin } from '@/components/admin/RosterAdmin'
 import { VenueAdmin } from '@/components/admin/VenueAdmin'
 import { Logo } from '@/components/site/Logo'
 import { Button } from '@/components/ui/button'
@@ -34,6 +36,7 @@ const TABS = [
   { id: 'venues', label: '場地管理', icon: MapPinned },
   { id: 'closures', label: '封場管理', icon: CalendarOff },
   { id: 'lottery', label: '抽籤管理', icon: Shuffle },
+  { id: 'roster', label: '名單與計點', icon: Users },
 ] as const
 
 function AdminPage() {
@@ -118,6 +121,9 @@ function AdminPage() {
               </TabsContent>
               <TabsContent value="lottery">
                 <LotteryAdmin />
+              </TabsContent>
+              <TabsContent value="roster">
+                <RosterAdmin />
               </TabsContent>
             </Tabs>
           </>
