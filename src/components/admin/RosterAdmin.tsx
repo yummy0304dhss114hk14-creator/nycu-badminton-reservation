@@ -10,46 +10,13 @@ import { courtLabel, getVenue, slotLabel } from '@/lib/booking-rules'
 import { useDemoStore } from '@/lib/demo-store'
 import { Panel } from './shared'
 
-type PointRecord = {
-  id: string
-  studentId: string
-  name: string
-  date: string
-  reservationId: string
-  reason: string
-  admin: string
-}
-
-const STORAGE_KEY = 'nycu-badminton-admin-points-v1'
-
 export function RosterAdmin() {
-  const { allRegistrations } = useDemoStore()
+  const { allRegistrations, violationPoints, addAbsencePoints, deleteViolationPoint } = useDemoStore()
   const [query, setQuery] = React.useState('')
-  const [points, setPoints] = React.useState<PointRecord[]>([])
-  const [loaded, setLoaded] = React.useState(false)
   const [selected, setSelected] = React.useState<string[]>([])
   const [date, setDate] = React.useState(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' }))
   const [reason, setReason] = React.useState('登記後未到場')
   const [admin, setAdmin] = React.useState('體育室場地組')
-
-  React.useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY)
-      if (raw) setPoints(JSON.parse(raw) as PointRecord[])
-    } catch {
-      toast.error('無法讀取違規紀錄')
-    }
-    setLoaded(true)
-  }, [])
-
-  React.useEffect(() => {
-    if (!loaded) return
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(points))
-    } catch {
-      toast.error('違規紀錄無法儲存')
-    }
-  }, [loaded, points])
 
   const registrations = allRegistrations.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const visibleRegistrations = registrations.filter((r) => {
@@ -59,10 +26,10 @@ export function RosterAdmin() {
     )
     return !query || memberMatch || venue.includes(query) || r.slot.date.includes(query)
   })
-  const selectedPeople = registrations.flatMap((r) =>
+  const selectedPeople = registrations.filter((r) => r.status === 'won').flatMap((r) =>
     (r.members ?? []).filter((m) => selected.includes(r.id + '::' + m.studentId)).map((m) => ({ registration: r, member: m })),
   )
-  const totalPoints = (id: string) => points.filter((p) => p.studentId === id).length
+  const totalPoints = (id: string) => violationPoints.filter((p) => p.studentId === id).length
 
   const toggleMember = (key: string) => {
     setSelected((old) => old.includes(key) ? old.filter((x) => x !== key) : [...old, key])
@@ -78,7 +45,6 @@ export function RosterAdmin() {
       return
     }
     const additions = selectedPeople.map(({ registration, member }) => ({
-      id: 'vp-' + Date.now() + '-' + registration.id + '-' + member.studentId,
       studentId: member.studentId,
       name: member.name,
       date,
@@ -86,14 +52,14 @@ export function RosterAdmin() {
       reason: reason.trim(),
       admin: admin.trim() || '管理員',
     }))
-    setPoints((old) => [...additions, ...old])
+    addAbsencePoints(additions)
     setSelected([])
     toast.success('已為 ' + additions.length + ' 位成員各新增 1 點')
   }
 
   return (
     <div className="space-y-6">
-      <Panel title="各場次預約名單" description="依預約場次分組查看團體名單。勾選實際缺席的登記成員，再統一新增違規點數。">
+      <Panel title="各場次預約名單" description="依預約場次分組查看團體名單。僅針對已中籤場次勾選實際缺席的登記成員；缺席點數會與取消中籤點數合併累計。">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full max-w-sm">
             <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
@@ -127,7 +93,7 @@ export function RosterAdmin() {
                       const checked = selected.includes(key)
                       return (
                         <label key={key + '-' + index} className={'flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors ' + (checked ? 'border-destructive bg-destructive/5' : 'hover:bg-muted/50')}>
-                          <input type="checkbox" checked={checked} onChange={() => toggleMember(key)} className="size-4 accent-destructive" />
+                          <input type="checkbox" checked={checked} disabled={r.status !== 'won'} onChange={() => toggleMember(key)} className="size-4 accent-destructive" />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-semibold">{m.name}</span>
                             <span className="block font-mono text-xs text-muted-foreground">{m.studentId}</span>
@@ -170,12 +136,12 @@ export function RosterAdmin() {
           <table className="w-full min-w-[680px] text-sm">
             <thead className="bg-muted text-left text-xs text-muted-foreground"><tr><th className="px-3 py-2">日期</th><th className="px-3 py-2">成員</th><th className="px-3 py-2">原因／預約編號</th><th className="px-3 py-2">處理人</th><th className="px-3 py-2">操作</th></tr></thead>
             <tbody>
-              {points.map((p) => <tr key={p.id} className="border-t"><td className="px-3 py-2">{p.date}</td><td className="px-3 py-2">{p.name}<span className="ml-2 text-xs text-muted-foreground">{p.studentId}</span></td><td className="px-3 py-2">{p.reason}<span className="block text-xs text-muted-foreground">{p.reservationId}</span></td><td className="px-3 py-2">{p.admin}</td><td className="px-3 py-2"><Button size="icon-sm" variant="ghost" aria-label="刪除紀錄" onClick={() => setPoints((old) => old.filter((x) => x.id !== p.id))}><Trash2 className="size-4" /></Button></td></tr>)}
+              {violationPoints.map((p) => <tr key={p.id} className="border-t"><td className="px-3 py-2">{p.date}</td><td className="px-3 py-2">{p.name}<span className="ml-2 text-xs text-muted-foreground">{p.studentId}</span></td><td className="px-3 py-2">{p.reason}<span className="block text-xs text-muted-foreground">{p.reservationId}</span></td><td className="px-3 py-2">{p.admin}</td><td className="px-3 py-2"><Button size="icon-sm" variant="ghost" aria-label="刪除紀錄" onClick={() => deleteViolationPoint(p.id)}><Trash2 className="size-4" /></Button></td></tr>)}
               {points.length === 0 && <tr><td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">尚無違規紀錄。</td></tr>}
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">展示模式：名單與計點資料儲存在此瀏覽器的 localStorage，尚未跨裝置同步或連接正式資料庫。</p>
+        <p className="mt-3 text-xs text-muted-foreground">取消中籤與缺席計點共用同一份違規紀錄；資料儲存在此瀏覽器的展示資料中，尚未跨裝置同步或連接正式資料庫。</p>
       </Panel>
     </div>
   )
