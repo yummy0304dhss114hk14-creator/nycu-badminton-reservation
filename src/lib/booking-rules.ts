@@ -247,6 +247,22 @@ export function slotKey(s: SlotRef): string {
   return `${s.date}|${s.venueId}|${s.court}|${s.hour}`
 }
 
+/** 抽籤池以球館、日期、時段及抽籤組別為單位。 */
+export function poolCourts(venueId: VenueId, group: LotteryGroup): number[] {
+  return getVenue(venueId).courts.filter((court) => court.group === group).map((court) => court.number)
+}
+
+export function poolCourtNumber(venueId: VenueId, group: LotteryGroup): number {
+  const first = poolCourts(venueId, group)[0]
+  if (!first) throw new Error(`No courts for ${venueId}/${group}`)
+  return first
+}
+
+export function poolSlotKey(s: SlotRef): string {
+  const group = courtGroup(s.venueId, s.court)
+  return `${s.date}|${s.venueId}|${group}|${s.hour}`
+}
+
 export function describeSlot(s: SlotRef): string {
   return `${getVenue(s.venueId).name} ${courtLabel(s.court)} 場 ${hourLabel(s.hour)}`
 }
