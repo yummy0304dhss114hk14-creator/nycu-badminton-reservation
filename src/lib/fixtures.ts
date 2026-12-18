@@ -42,6 +42,9 @@ export interface Registration {
   contactEmail?: string
   emailStatus?: EmailStatus
   emailError?: string
+  /** 中籤後取消：由該筆登記建立者承擔 1 點 */
+  cancellationPoint?: boolean
+  cancelledAt?: string
 }
 
 export const DEMO_STUDENTS: DemoUser[] = [
